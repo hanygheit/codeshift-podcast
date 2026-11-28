@@ -97,13 +97,12 @@ bun run preview
 | `YOUTUBE_PLAYLIST_ID` | Optional | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.” |
 | `YOUTUBE_CHANNEL_ID` | Optional | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source. |
 
-Set these variables in the local environment or deployment provider; do not commit credentials. Apply the migration in `supabase/migrations/` to the connected Supabase project before enabling polls. Poll persistence requires the Supabase variables below. The service-role key and poll secrets are server-only. Generate `POLL_ADMIN_TOKEN` and `POLL_VOTE_SECRET` as separate high-entropy values, each at least 32 characters. The host token is entered on `/admin/polls`; the server exchanges it for an HttpOnly, eight-hour cookie. No voter account is required.
+Set these variables in the local environment or deployment provider; do not commit credentials. Apply the migration in `supabase/migrations/` to the connected Supabase project before enabling polls. Poll persistence requires the Supabase variables below. The service-role key and voter secret are server-only. Generate `POLL_VOTE_SECRET` as a high-entropy value of at least 32 characters. Host sign-in and results use the single PIN in `src/lib/host-pin.server.ts`, with no host-auth environment variable. The server exchanges the PIN entered on `/admin/polls` for an HttpOnly, eight-hour cookie. No voter account is required.
 
 | Variable | Requirement | Purpose |
 | --- | --- | --- |
 | `SUPABASE_URL` | Required for polls | Existing Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Required for polls | Server-only database access; never expose as a `VITE_` variable |
-| `POLL_ADMIN_TOKEN` | Required for host management | High-entropy host access token, at least 32 characters |
 | `POLL_VOTE_SECRET` | Required for anonymous voting | Separate secret used to sign anonymous browser tokens, at least 32 characters |
 
 The permanent QR in `public/poll-qr.svg` always targets `/poll`. Regenerate the SVG and its presentation matrix with `bun run generate:live-poll-qr` only if that permanent URL changes. The first EP003 poll is seeded as a draft; a host explicitly opens it when ready.
