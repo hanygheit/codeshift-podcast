@@ -29,6 +29,8 @@ The editorial records currently define these episode pages. Dates are the schedu
 | EP001 — If AI Can Write the Code, What Should Developers Learn Now? | October 17, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep001) | [Watch](https://www.youtube.com/live/bJTXs9y39Lw) |
 | EP002 — The New Developer Playbook: What to Learn in the AI Era | October 24, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep002) | [Watch](https://www.youtube.com/live/CohumEwctE4) |
 | EP003 — From Prompt to Pull Request: Working with AI Coding Agents | October 31, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep003) | [Watch](https://youtube.com/live/u114p0sd86I) |
+| EP004 — Inside Software Architecture: How Real Systems Work | November 14, 2026 | [Summary & resources](/episodes/ep004) | [Watch via episode](/episodes/ep004) |
+| EP005 — The Code Works. Is It Secure? Secure Coding in the AI Era | November 28, 2026 | [Summary & resources](/episodes/ep005) | [Watch](https://youtube.com/live/uZOfVM5zcSw) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
 

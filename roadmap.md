@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Add EP005 secure-coding episode, 21-slide presentation and two draft live polls.
+- [ ] Verify EP005 source links and the missing complete PocketOS article URLs before publishing.
+- [ ] Apply the EP005 poll migration and verify the episode and PDF on the published site.
+
 - [ ] Add EP003 data, 13 live-session slides and verified official resources using existing templates.
 - [ ] Verify EP003 discovery, navigation, fullscreen and existing PDF download; preserve EP001/EP002.
 

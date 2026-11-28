@@ -7,6 +7,7 @@ import logo from "@/assets/codeshift-logo.png.asset.json";
 import { ep003PresentationNodes } from "@/content/ep003-presentation";
 import { ep004PresentationNodes } from "@/content/ep004-presentation";
 import { livePollSlideNodes } from "@/content/live-poll-slide";
+import { ep005PresentationNodes } from "@/content/ep005-presentation";
 
 export const SLIDE_WIDTH = 1920;
 export const SLIDE_HEIGHT = 1080;
@@ -562,6 +563,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     s.nodes = layoutSlide(s, ep, i, slides.length);
     if (ep.id === "ep003") s.nodes = ep003PresentationNodes(s);
     if (ep.id === "ep004") s.nodes = ep004PresentationNodes(s);
+    if (ep.id === "ep005") s.nodes = ep005PresentationNodes(s);
     const poll = ep.livePolls?.[s.id];
     if (poll)
       s.nodes = livePollSlideNodes(s, {
