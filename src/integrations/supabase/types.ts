@@ -8,6 +8,24 @@ export type Database = {
   };
   public: {
     Tables: {
+      poll_host_login_attempts: {
+        Row: {
+          ip_hash: string;
+          window_started_at: string;
+          wrong_attempts: number;
+        };
+        Insert: {
+          ip_hash: string;
+          window_started_at: string;
+          wrong_attempts: number;
+        };
+        Update: {
+          ip_hash?: string;
+          window_started_at?: string;
+          wrong_attempts?: number;
+        };
+        Relationships: [];
+      };
       polls: {
         Row: {
           id: string;
@@ -20,6 +38,8 @@ export type Database = {
           results_revealed: boolean;
           allow_multiple: boolean;
           correct_option_ids: string[];
+          window_minutes: number;
+          closes_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -34,6 +54,8 @@ export type Database = {
           results_revealed?: boolean;
           allow_multiple?: boolean;
           correct_option_ids?: string[];
+          window_minutes?: number;
+          closes_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -48,6 +70,8 @@ export type Database = {
           results_revealed?: boolean;
           allow_multiple?: boolean;
           correct_option_ids?: string[];
+          window_minutes?: number;
+          closes_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -99,6 +123,23 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      poll_host_login_attempt: {
+        Args: { p_ip_hash: string; p_correct: boolean };
+        Returns: boolean;
+      };
+      poll_window_clock: {
+        Args: Record<never, never>;
+        Returns: string;
+      };
+      poll_window_mutate: {
+        Args: {
+          p_poll_id: string;
+          p_operation: string;
+          p_timed?: boolean;
+          p_window_minutes?: number;
+        };
+        Returns: Json;
+      };
       cast_open_poll_vote: {
         Args: { p_slug: string; p_option: string; p_voter: string };
         Returns: Json;

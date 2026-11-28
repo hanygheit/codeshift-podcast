@@ -35,7 +35,7 @@ function textToOptions(value: string, allowMultiple = false): Option[] {
 
 export function PollAdmin() {
   const [authenticated, setAuthenticated] = useState(false);
-  const [token, setToken] = useState("");
+  const [pin, setPin] = useState("");
   const [polls, setPolls] = useState<PollSummary[]>([]);
   const [selected, setSelected] = useState<Poll | null>(null);
   const [selectedVoteCount, setSelectedVoteCount] = useState(0);
@@ -47,6 +47,7 @@ export function PollAdmin() {
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [correctOptionIds, setCorrectOptionIds] = useState<string[]>([]);
   const [multipleEdited, setMultipleEdited] = useState(false);
+  const [windowMinutes, setWindowMinutes] = useState(15);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -56,7 +57,8 @@ export function PollAdmin() {
       const result = (await response.json()) as PollListResponse;
       if (!response.ok) {
         setAuthenticated(false);
-        if (response.status !== 401) setMessage(result.error ?? "Could not load polls.");
+        if (response.status !== 401 || result.error?.startsWith("Host PIN is not configured."))
+          setMessage(result.error ?? "Could not load polls.");
         return;
       }
       setAuthenticated(true);
@@ -84,6 +86,7 @@ export function PollAdmin() {
     setAllowMultiple(!!poll?.allowMultiple);
     setCorrectOptionIds(poll?.correctOptionIds ?? []);
     setMultipleEdited(false);
+    setWindowMinutes(poll?.windowMinutes ?? 15);
   }
 
   async function send(body: Record<string, unknown>) {
@@ -103,8 +106,8 @@ export function PollAdmin() {
     setBusy(true);
     setMessage("");
     try {
-      await send({ operation: "admin-login", pin: token });
-      setToken("");
+      await send({ operation: "admin-login", pin });
+      setPin("");
       await loadPolls();
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : "Could not sign in.");
@@ -128,6 +131,7 @@ export function PollAdmin() {
         title,
         question,
         episodeNumber: episodeNumber ? Number(episodeNumber) : null,
+        windowMinutes,
         options,
         ...(allowMultiple ||
         multipleEdited ||
@@ -211,8 +215,11 @@ export function PollAdmin() {
             <input
               type="password"
               autoComplete="current-password"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
+              inputMode="numeric"
+              minLength={4}
+              pattern="[0-9]{4,}"
+              value={pin}
+              onChange={(event) => setPin(event.target.value)}
               required
             />
           </label>
@@ -311,7 +318,12 @@ export function PollAdmin() {
                   </div>
                   <div className="poll-admin-actions poll-admin-primary-actions">
                     {poll.status !== "live" && (
-                      <button type="button" onClick={() => void action("open", poll)}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void action(poll.allowMultiple ? "open-window" : "open", poll)
+                        }
+                      >
                         Open poll
                       </button>
                     )}
@@ -371,6 +383,17 @@ export function PollAdmin() {
                 max="999"
                 value={episodeNumber}
                 onChange={(event) => setEpisodeNumber(event.target.value)}
+              />
+            </label>
+            <label className="poll-admin-label">
+              Voting window (minutes)
+              <input
+                type="number"
+                min={1}
+                max={120}
+                required
+                value={windowMinutes}
+                onChange={(event) => setWindowMinutes(event.currentTarget.valueAsNumber)}
               />
             </label>
             <label className="poll-admin-label">

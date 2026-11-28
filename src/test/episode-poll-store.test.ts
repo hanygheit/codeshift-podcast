@@ -8,6 +8,10 @@ import {
   type VoteStorage,
 } from "@/lib/episode-poll-store.server";
 
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { rpc: async () => ({ data: true, error: null }) },
+}));
+
 /** In-memory Storage: create() is atomic per path, like an upload with upsert=false. */
 class MemoryStorage implements VoteStorage {
   objects = new Map<string, string>();
@@ -156,6 +160,8 @@ describe("episode poll vote store", () => {
 
 describe("/api/polls episode poll endpoints", () => {
   it("answers notReady (insight-only mode) when the deployment has no vote store", async () => {
+    vi.stubEnv("HOST_ADMIN_PIN", "839204");
+    vi.stubEnv("POLL_VOTE_SECRET", "test-server-secret-with-more-than-32-characters");
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     const { Route } = await import("@/routes/api/polls");
@@ -187,10 +193,11 @@ describe("/api/polls episode poll endpoints", () => {
           body: JSON.stringify({ operation: "episode-results", slug: POLL.slug, pin }),
         }),
       });
+    expect((await results("839204")).status).toBe(503);
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-existing-server-only-supabase-service-role-key");
     expect((await results("0000")).status).toBe(401);
     expect((await results(undefined)).status).toBe(401);
-    const { HOST_ADMIN_PIN } = await import("@/lib/host-pin.server");
-    expect((await results(HOST_ADMIN_PIN)).status).toBe(200);
+    expect((await results("839204")).status).toBe(200);
     vi.unstubAllEnvs();
   });
 });

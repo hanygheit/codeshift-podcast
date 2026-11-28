@@ -4,7 +4,16 @@ import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/su
 import type { EpisodePollReply, EpisodePollStore } from "@/lib/episode-poll-store.server";
 import { clientNetworkHash } from "@/lib/poll-network";
 import { calculatePollResults } from "@/lib/poll-results";
-import { HOST_ADMIN_PIN } from "@/lib/host-pin.server";
+import {
+  getHostPin,
+  HOST_PIN_NOT_CONFIGURED,
+  hostPinMatches,
+  hostSessionAuthorized,
+  hostSessionCookie,
+  clearHostSessionCookie,
+  hostClientHash,
+  HostSessionConnectionError,
+} from "@/lib/host-pin.server";
 
 type Poll = Tables<"polls">;
 type PollOption = { id: string; label: string; description: string };
@@ -15,6 +24,10 @@ type Operation =
   | "update"
   | "open"
   | "close"
+  | "open-window"
+  | "close-window"
+  | "extend-window"
+  | "reset-window"
   | "reveal"
   | "hide"
   | "duplicate"
@@ -24,9 +37,8 @@ type Operation =
 class PollInputError extends Error {}
 
 const COOKIE_NAME = "codeshift_poll_voter";
-const ADMIN_COOKIE_NAME = "codeshift_poll_admin";
 const cookieAge = 60 * 60 * 24 * 365;
-const adminCookieAge = 60 * 60 * 8;
+const VOTING_CLOSED = "Voting closed. Watch the screen 👀";
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
   const responseHeaders = new Headers(headers);
@@ -90,6 +102,15 @@ function parseChoiceIds(
 }
 
 function pollSettings(input: Record<string, unknown>, options: PollOption[], source?: Poll) {
+  const windowMinutes = input["windowMinutes"] ?? source?.window_minutes ?? 15;
+  if (
+    typeof windowMinutes !== "number" ||
+    !Number.isInteger(windowMinutes) ||
+    windowMinutes < 1 ||
+    windowMinutes > 120 ||
+    input["windowMinutes"] === null
+  )
+    throw new PollInputError("Voting window must be a whole number between 1 and 120 minutes.");
   const allowMultiple =
     input["allowMultiple"] === undefined
       ? (source?.allow_multiple ?? false)
@@ -105,7 +126,11 @@ function pollSettings(input: Record<string, unknown>, options: PollOption[], sou
     throw new PollInputError(
       "Provide a boolean selection mode and unique valid correct choice IDs.",
     );
-  return { allow_multiple: allowMultiple, correct_option_ids: correctOptionIds };
+  return {
+    allow_multiple: allowMultiple,
+    correct_option_ids: correctOptionIds,
+    window_minutes: windowMinutes,
+  };
 }
 
 function getVoterSecret(): string {
@@ -142,37 +167,12 @@ function issueVoterCookie(request: Request): { value: string; cookie?: string } 
   };
 }
 
-function isAuthorized(request: Request): boolean {
-  const secret = HOST_ADMIN_PIN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (tokensMatch(supplied, secret)) return true;
-  const cookie = request.headers
-    .get("cookie")
-    ?.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE_NAME}=([^;]+)`))?.[1];
-  if (!cookie) return false;
-  const [expires, signature] = cookie.split(".");
-  if (!expires || !signature || !/^\d+$/.test(expires) || Number(expires) < Date.now())
-    return false;
-  const expected = createHmac("sha256", secret).update(expires).digest("hex");
-  const actualBytes = Buffer.from(signature, "hex");
-  const expectedBytes = Buffer.from(expected, "hex");
-  return actualBytes.length === expectedBytes.length && timingSafeEqual(actualBytes, expectedBytes);
-}
-
-function tokensMatch(supplied: string, expected: string): boolean {
-  return timingSafeEqual(
-    createHash("sha256").update(supplied).digest(),
-    createHash("sha256").update(expected).digest(),
-  );
-}
-
-function adminCookie(token: string): string | null {
-  const secret = HOST_ADMIN_PIN;
-  if (!tokensMatch(token, secret)) return null;
-  const expires = String(Date.now() + adminCookieAge * 1000);
-  const signature = createHmac("sha256", secret).update(expires).digest("hex");
-  const secure = process.env["NODE_ENV"] === "production" ? "; Secure" : "";
-  return `${ADMIN_COOKIE_NAME}=${expires}.${signature}; Path=/; Max-Age=${adminCookieAge}; HttpOnly; SameSite=Strict${secure}`;
+function hostFailure(request: Request): Response | null {
+  const pin = getHostPin();
+  if (!pin) return failure(HOST_PIN_NOT_CONFIGURED, 503);
+  return hostSessionAuthorized(request, pin)
+    ? null
+    : failure("Host authorization is required.", 401);
 }
 
 let pollsClientModule: Promise<typeof import("@/integrations/supabase/client.server")> | undefined;
@@ -181,6 +181,46 @@ async function getPollsClient() {
   pollsClientModule ??= import("@/integrations/supabase/client.server");
   const { supabaseAdmin } = await pollsClientModule;
   return supabaseAdmin;
+}
+
+async function authenticatePin(request: Request, supplied: unknown) {
+  const pin = getHostPin();
+  if (!pin) return { response: failure(HOST_PIN_NOT_CONFIGURED, 503) };
+  const correct = hostPinMatches(supplied, pin);
+  const db = await getPollsClient();
+  const { data, error } = await db.rpc("poll_host_login_attempt", {
+    p_ip_hash: hostClientHash(request, getVoterSecret()),
+    p_correct: correct,
+  });
+  if (error) throw error;
+  if (data !== true)
+    return { response: failure("Too many PIN attempts. Try again in 10 minutes.", 429) };
+  if (!correct) return { response: failure("Wrong PIN", 401) };
+  return { cookie: hostSessionCookie(pin) };
+}
+
+async function databaseClock(): Promise<string> {
+  const db = await getPollsClient();
+  const { data, error } = await db.rpc("poll_window_clock");
+  if (error) throw error;
+  if (typeof data !== "string") throw new Error("The poll database clock is unavailable.");
+  return data;
+}
+
+function votingClosedError(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    "message" in error &&
+    ["poll_voting_closed", "poll_multiple_closed"].includes(String(error.message))
+  );
+}
+
+async function managementView(poll: Poll, serverNow: string) {
+  return {
+    ...(await pollView(poll, true)),
+    serverNow,
+  };
 }
 
 async function countVotes(pollId: string): Promise<{ results: Result[]; total: number }> {
@@ -240,6 +280,8 @@ async function pollView(poll: Poll, host: boolean, participantHash?: string) {
       status: poll.status,
       resultsRevealed: poll.results_revealed,
       allowMultiple: poll.allow_multiple ?? false,
+      windowMinutes: poll.window_minutes ?? 15,
+      closesAt: poll.closes_at ?? null,
       ...(host || poll.results_revealed ? { correctOptionIds: poll.correct_option_ids ?? [] } : {}),
       updatedAt: poll.updated_at,
     },
@@ -291,6 +333,7 @@ async function castOpenVote(
         "Too many votes have come from your network recently. Please try again later.",
         429,
       );
+    if (votingClosedError(error)) return failure(VOTING_CLOSED, 409);
     if (error && error.code !== "23505") throw error;
     if (!error) return json({ ...(await pollView(poll, false, participantHash)), voted: true });
   }
@@ -332,39 +375,64 @@ async function runEpisodePoll(
 
 async function runGet(request: Request): Promise<Response> {
   const url = new URL(request.url);
+  const admin = ["1", "true"].includes(url.searchParams.get("admin") ?? "");
+  const host = admin || ["1", "true"].includes(url.searchParams.get("host") ?? "");
+  if (host) {
+    const rejected = hostFailure(request);
+    if (rejected) return rejected;
+  }
   const episodePoll = url.searchParams.get("episodePoll");
   if (episodePoll !== null)
     return runEpisodePoll((store) => store.state(request, episodePoll), episodePoll, {
       readOnly: true,
     });
-  const host = url.searchParams.get("admin") === "1" || url.searchParams.get("host") === "1";
-  if (host && !isAuthorized(request)) return failure("Host authorization is required.", 401);
-
   const db = await getPollsClient();
-  if (url.searchParams.get("admin") === "1") {
+  const serverNow = await databaseClock();
+  if (admin) {
     const { data, error } = await db
       .from("polls")
       .select("*")
       .order("updated_at", { ascending: false });
     if (error) throw error;
     const polls = await Promise.all((data ?? []).map((poll) => pollView(poll, true)));
-    return json({ polls });
+    return json({ polls, hostAuthorized: true, serverNow });
   }
 
   const slug = url.searchParams.get("slug");
   const query = db.from("polls").select("*");
-  const { data, error } = slug
+  const { data: foundPoll, error } = slug
     ? await query.eq("slug", slug).maybeSingle()
     : await query.eq("status", "live").maybeSingle();
   if (error) throw error;
+  let data = foundPoll;
+  if (!data && !slug) {
+    const closed = await db
+      .from("polls")
+      .select("*")
+      .eq("status", "closed")
+      .not("closes_at", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (closed.error) throw closed.error;
+    data = closed.data;
+  }
 
   const voter = issueVoterCookie(request);
   if (!data)
-    return json({ poll: null }, 200, voter.cookie ? { "Set-Cookie": voter.cookie } : undefined);
+    return json(
+      { poll: null, serverNow, ...(host ? { hostAuthorized: true } : {}) },
+      200,
+      voter.cookie ? { "Set-Cookie": voter.cookie } : undefined,
+    );
 
   const participantHash = createHmac("sha256", getVoterSecret()).update(voter.value).digest("hex");
   const view = await pollView(data, host, participantHash);
-  return json(view, 200, voter.cookie ? { "Set-Cookie": voter.cookie } : undefined);
+  return json(
+    { ...view, serverNow },
+    200,
+    voter.cookie ? { "Set-Cookie": voter.cookie } : undefined,
+  );
 }
 
 function isText(value: unknown, min: number, max: number): value is string {
@@ -395,6 +463,7 @@ async function createPoll(input: Record<string, unknown>, source?: Poll): Promis
     options: jsonOptions(options),
     status: "draft",
     results_revealed: false,
+    closes_at: null,
     ...pollSettings(input, options, source),
   };
   const { data, error } = await db.from("polls").insert(row).select("*").single();
@@ -418,14 +487,22 @@ async function runPost(request: Request): Promise<Response> {
 
   const operation = body["operation"] as Operation | "episode-vote" | "episode-results";
   if (operation === "episode-results") {
-    if (
-      !isAuthorized(request) &&
-      (typeof body["pin"] !== "string" || !tokensMatch(body["pin"], HOST_ADMIN_PIN))
-    )
-      return failure("Wrong PIN", 401);
-    return runEpisodePoll((store) => store.hostResults(body["slug"]), body["slug"], {
+    const pin = getHostPin();
+    if (!pin) return failure(HOST_PIN_NOT_CONFIGURED, 503);
+    let cookie: string | undefined;
+    if (!hostSessionAuthorized(request, pin)) {
+      const auth = await authenticatePin(request, body["pin"]);
+      if (auth.response) return auth.response;
+      cookie = auth.cookie;
+    }
+    const reply = await runEpisodePoll((store) => store.hostResults(body["slug"]), body["slug"], {
       readOnly: false,
     });
+    return json(
+      { ...(await reply.json()), hostAuthorized: true },
+      reply.status,
+      cookie ? { "Set-Cookie": cookie } : undefined,
+    );
   }
   if (operation === "episode-vote")
     return runEpisodePoll(
@@ -434,17 +511,17 @@ async function runPost(request: Request): Promise<Response> {
       { readOnly: false },
     );
   if (operation === "admin-login") {
-    const pin = body["pin"] ?? body["token"];
-    if (typeof pin !== "string") return failure("Wrong PIN", 401);
-    const cookie = adminCookie(pin);
-    return cookie
-      ? json({ authenticated: true }, 200, { "Set-Cookie": cookie })
-      : failure("Wrong PIN", 401);
+    const auth = await authenticatePin(request, body["pin"]);
+    return (
+      auth.response ??
+      json({ authenticated: true, hostAuthorized: true }, 200, { "Set-Cookie": auth.cookie! })
+    );
   }
   if (operation === "admin-logout") {
-    const secure = process.env["NODE_ENV"] === "production" ? "; Secure" : "";
+    const rejected = hostFailure(request);
+    if (rejected) return rejected;
     return json({ authenticated: false }, 200, {
-      "Set-Cookie": `${ADMIN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict${secure}`,
+      "Set-Cookie": clearHostSessionCookie(),
     });
   }
   if (operation === "vote") {
@@ -460,14 +537,19 @@ async function runPost(request: Request): Promise<Response> {
     const secret = getVoterSecret();
     const participantHash = createHmac("sha256", secret).update(voter.value).digest("hex");
     const db = await getPollsClient();
+    const serverNow = await databaseClock();
     const { data: poll, error: pollError } = await db
       .from("polls")
       .select("*")
       .eq("slug", slug)
-      .in("status", ["live", "open"])
       .maybeSingle();
     if (pollError) throw pollError;
     if (!poll) return failure("This poll is closed.", 409);
+    if (
+      !["live", "open"].includes(poll.status) ||
+      (poll.closes_at && Date.parse(poll.closes_at) <= Date.parse(serverNow))
+    )
+      return failure(poll.closes_at ? VOTING_CLOSED : "This poll is closed.", 409);
     const options = parseOptions(poll.options);
     if (poll.allow_multiple) {
       const optionIds = options ? parseChoiceIds(body["optionIds"], options) : null;
@@ -482,18 +564,27 @@ async function runPost(request: Request): Promise<Response> {
         option_id: null,
         option_ids: optionIds,
       });
-      if (error?.code === "23514" && error.message === "poll_multiple_closed")
-        return failure("This poll is closed.", 409);
+      if (votingClosedError(error)) return failure(VOTING_CLOSED, 409);
       if (error && error.code !== "23505") throw error;
       return json({
         ...(await pollView(poll, false, participantHash)),
+        serverNow,
         ...(error ? { alreadyVoted: true } : { voted: true }),
       });
     }
     if (typeof optionId !== "string") return failure("Select a valid answer.");
     if (!options?.some((option) => option.id === optionId))
       return failure("Select a valid answer.");
-    if (poll.status === "open") return castOpenVote(request, poll, voter, optionId);
+    if (poll.status === "open") {
+      const reply = await castOpenVote(request, poll, voter, optionId);
+      return json(
+        { ...(await reply.json()), serverNow },
+        reply.status,
+        reply.headers.get("set-cookie")
+          ? { "Set-Cookie": reply.headers.get("set-cookie")! }
+          : undefined,
+      );
+    }
 
     const { error } = await db.from("poll_votes").upsert(
       {
@@ -504,27 +595,38 @@ async function runPost(request: Request): Promise<Response> {
       },
       { onConflict: "poll_id,participant_hash" },
     );
+    if (votingClosedError(error)) return failure(VOTING_CLOSED, 409);
     if (error) throw error;
-    return json({ voted: true }, 200, voter.cookie ? { "Set-Cookie": voter.cookie } : undefined);
+    return json(
+      { voted: true, serverNow },
+      200,
+      voter.cookie ? { "Set-Cookie": voter.cookie } : undefined,
+    );
   }
 
-  if (!isAuthorized(request)) return failure("Host authorization is required.", 401);
+  const rejected = hostFailure(request);
+  if (rejected) return rejected;
   if (!isText(body["operation"], 1, 20)) return failure("Unknown poll action.");
 
   const db = await getPollsClient();
+  const serverNow = await databaseClock();
   const slug = body["slug"];
   try {
-    if (operation === "create") return json({ poll: await createPoll(body) }, 201);
+    if (operation === "create")
+      return json(await managementView(await createPoll(body), serverNow), 201);
     if (operation === "duplicate") {
       if (typeof slug !== "string") return failure("Choose a poll to duplicate.");
       const { data: source, error } = await db.from("polls").select("*").eq("slug", slug).single();
       if (error) throw error;
       return json(
         {
-          poll: await createPoll(
-            { ...body, slug: `${source.slug}-copy-${Date.now().toString(36)}` },
-            source,
-          ),
+          ...(await managementView(
+            await createPoll(
+              { ...body, slug: `${source.slug}-copy-${Date.now().toString(36)}` },
+              source,
+            ),
+            serverNow,
+          )),
         },
         201,
       );
@@ -537,25 +639,31 @@ async function runPost(request: Request): Promise<Response> {
       .single();
     if (findError) throw findError;
 
-    if (operation === "open") {
-      const { error: closeError } = await db
-        .from("polls")
-        .update({ status: "closed", updated_at: new Date().toISOString() })
-        .eq("status", "live")
-        .neq("id", poll.id);
-      if (closeError) throw closeError;
-      const { data, error } = await db
-        .from("polls")
-        .update({ status: "live", updated_at: new Date().toISOString() })
-        .eq("id", poll.id)
-        .select("*")
-        .single();
+    if (
+      ["open", "open-window", "close", "close-window", "extend-window", "reset-window"].includes(
+        operation,
+      )
+    ) {
+      const settings = pollSettings(body, parseOptions(poll.options)!, poll);
+      const { data, error } = await db.rpc("poll_window_mutate", {
+        p_poll_id: poll.id,
+        p_operation: operation,
+        p_timed: !!(
+          poll.allow_multiple ||
+          poll.correct_option_ids?.length ||
+          poll.closes_at ||
+          body["windowMinutes"] !== undefined
+        ),
+        ...(body["windowMinutes"] !== undefined
+          ? { p_window_minutes: settings.window_minutes }
+          : {}),
+      });
       if (error) throw error;
-      return json({ poll: data });
+      const reply = data as unknown as { poll: Poll; serverNow: string };
+      return json(await managementView(reply.poll, reply.serverNow));
     }
-    if (operation === "close" || operation === "reveal" || operation === "hide") {
-      const update: TablesUpdate<"polls"> =
-        operation === "close" ? { status: "closed" } : { results_revealed: operation === "reveal" };
+    if (operation === "reveal" || operation === "hide") {
+      const update: TablesUpdate<"polls"> = { results_revealed: operation === "reveal" };
       const { data, error } = await db
         .from("polls")
         .update({ ...update, updated_at: new Date().toISOString() })
@@ -563,7 +671,7 @@ async function runPost(request: Request): Promise<Response> {
         .select("*")
         .single();
       if (error) throw error;
-      return json({ poll: data });
+      return json(await managementView(data, serverNow));
     }
     if (operation === "update") {
       const { count, error: countError } = await db
@@ -603,11 +711,20 @@ async function runPost(request: Request): Promise<Response> {
         .select("*")
         .single();
       if (error) throw error;
-      return json({ poll: data });
+      return json(await managementView(data, serverNow));
     }
     return failure("Unknown poll action.");
   } catch (error) {
     if (error instanceof PollInputError) return failure(error.message);
+    if (
+      error &&
+      typeof error === "object" &&
+      "message" in error &&
+      error.message === "poll_window_not_live"
+    )
+      return failure(VOTING_CLOSED, 409);
+    if (error && typeof error === "object" && "code" in error && error.code === "P0002")
+      return failure("The requested poll was not found.", 404);
     if (error && typeof error === "object" && "code" in error && error.code === "23505")
       return failure("That poll slug is already in use, or another poll is live.", 409);
     if (error && typeof error === "object" && "code" in error && error.code === "PGRST116")
@@ -627,6 +744,7 @@ export const Route = createFileRoute("/api/polls")({
         try {
           return await runGet(request);
         } catch (error) {
+          if (error instanceof HostSessionConnectionError) return failure(error.message, 503);
           console.error("Poll read failed", error);
           if (
             error instanceof Error &&
@@ -654,6 +772,8 @@ export const Route = createFileRoute("/api/polls")({
         try {
           return await runPost(request);
         } catch (error) {
+          if (error instanceof HostSessionConnectionError) return failure(error.message, 503);
+          if (votingClosedError(error)) return failure(VOTING_CLOSED, 409);
           if (error && typeof error === "object" && "code" in error && error.code === "P0001")
             return failure("Please wait a moment before submitting again.", 429);
           console.error("Poll submission failed", error);

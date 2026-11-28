@@ -36,19 +36,27 @@ Each editorial presentation is available at `/episodes/<slug>/slides`; for examp
 
 ### EP005 live challenge: Spot the Bugs
 
-Apply `20261128164000_ep005_spot_the_bugs.sql` before the show. It adds multi-select voting and
-seeds both rounds as drafts; the previous EP005 polls are closed, with their votes retained.
+Apply `20261128164000_ep005_spot_the_bugs.sql`, then
+`20261128170000_host_pin_poll_windows.sql` before the show. They seed both rounds as drafts,
+add multi-select voting and database-enforced windows; previous EP005 polls and votes are retained.
+Set `HOST_ADMIN_PIN` in **Lovable Cloud → Secrets** to a PIN of at least four digits (no default).
 Sign in at `/admin/polls` in the presenting browser, then open `/episodes/ep005/slides`.
 
-1. After the cold open, open `ep005-spot-the-bugs`. The audience scans the permanent `/poll` QR,
-   selects all the issues and submits once. Close round 1 before Part 2; do not reveal its answers.
-2. After the OWASP section, open `ep005-spot-the-bugs-final` and show **Live: Round 2**. Faint
-   markers show round 1's final percentages. Close round 2 when voting finishes.
-3. Compare round 2's live bars with round 1's faint markers. Use `/admin/polls` to reveal the
-   answers when ready. Dedicated comparison and animated code-line reveal views are deferred.
+1. After the cold open, press **Open voting (15 min)** / **O** on `ep005-spot-the-bugs`.
+   The QR appears, the audience submits once, and the countdown resumes correctly after reload.
+   Close round 1 before Part 2 with **Close now** / **C**; never reveal its answers.
+2. After OWASP, open `ep005-spot-the-bugs-final` with **O**. Round 1's faint ghost markers
+   sit over the live Round 2 bars. The window closes automatically at zero; **+** adds two minutes.
+3. After closing Round 2, press **2 / Before vs After** for paired bars and exact-answer rates,
+   then **3 / Reveal**. Click the next-answer button or press **→** to reveal six options, then
+   the bonus bugs. **1** returns to results. Rehearsal **Reset window** requires confirmation
+   and keeps votes; duplicate a poll to start with fresh votes.
 
 Multi-select bars use voters, not total selections, as the denominator, so they can sum above 100%.
-Host controls require the admin cookie. If results disconnect, code and QR remain usable.
+Host controls require the host session cookie and never appear for viewers. Results refresh every
+three seconds; failures show **Results reconnecting…** while keeping the code/options usable.
+Before opening and after closing, the web slide hides the QR. Server deadlines reject late votes
+even if no presentation is open; the last minute pulses amber.
 The PDF has static code, options and QR; round 2's phone reading view has a collapsed
 **Spoiler: answers** section. No answers appear on round 1 or the voting page before host reveal.
 
@@ -115,13 +123,23 @@ bun run preview
 | `YOUTUBE_PLAYLIST_ID` | Optional | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.” |
 | `YOUTUBE_CHANNEL_ID` | Optional | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source. |
 
-Apply the migration in `supabase/migrations/` to the connected Supabase project before enabling polls. Poll persistence uses the deployment's built-in server-side Supabase connection; public client credentials cannot bypass the polls' RLS. No custom Lovable secret is required: voter signing derives a separate key from that existing server connection, while an already configured `POLL_VOTE_SECRET` is retained for cookie compatibility. Host sign-in and results use the single PIN in `src/lib/host-pin.server.ts`, with no host-auth environment variable. The server exchanges the PIN entered on `/admin/polls` for an HttpOnly, eight-hour cookie. No voter account is required.
+Apply the migrations in `supabase/migrations/` to the connected Supabase project before enabling
+polls. Poll persistence uses the deployment's server-side Supabase connection; public client
+credentials cannot bypass RLS. All host/admin access uses the server-only `HOST_ADMIN_PIN`.
+Set it in **Lovable Cloud → Secrets**, never in a `VITE_` variable. Missing configuration shows
+**Host PIN is not configured. Set HOST_ADMIN_PIN in Lovable Cloud → Secrets.**
+Sign-in creates a Secure, HttpOnly, SameSite=Strict session lasting 12 hours; at most five wrong
+attempts per IP are allowed in ten minutes. No voter account is required.
+After configuring the PIN, remove obsolete `POLL_ADMIN_TOKEN` and `POLL_RESULTS_PIN` deployment
+values and sign in again; old host sessions are invalidated. Voter-cookie signing still accepts
+an existing `POLL_VOTE_SECRET` for compatibility, otherwise deriving its key from the server
+connection; this is not a host credential.
 
 | Variable | Requirement | Purpose |
 | --- | --- | --- |
 | `SUPABASE_URL` | Required for polls | Existing Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Required for polls | Server-only database access; never expose as a `VITE_` variable |
-| `POLL_VOTE_SECRET` | Optional, legacy compatibility | If already configured with at least 32 characters, preserves existing voter cookies; otherwise derived from the server connection |
+| `HOST_ADMIN_PIN` | Required for host access | Server-only PIN of at least four digits; shared by all host/admin routes, no default |
 
 The permanent QR in `public/poll-qr.svg` always targets `/poll`. Regenerate the SVG and its presentation matrix with `bun run generate:live-poll-qr` only if that permanent URL changes. The first EP003 poll is seeded as a draft; a host explicitly opens it when ready.
 

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { hostSessionCookie } from "@/lib/host-pin.server";
 
 type Row = Record<string, unknown> & {
   poll_id?: unknown;
@@ -12,6 +13,9 @@ type Row = Record<string, unknown> & {
   results_revealed?: unknown;
   network_hash?: unknown;
   status?: unknown;
+  closes_at?: unknown;
+  window_minutes?: unknown;
+  updated_at?: unknown;
 };
 type DbError = { code: string; message: string };
 
@@ -21,11 +25,14 @@ const db = vi.hoisted(() => {
     polls: [] as Row[],
     poll_votes: [] as Row[],
     insertError: null as DbError | null,
+    now: "2026-11-28T17:00:00.000Z",
   };
 
   class Query {
     private filters: ((row: Row) => boolean)[] = [];
     private write?: { kind: "insert" | "upsert" | "update"; row: Row };
+    private sort?: { column: string; ascending: boolean };
+    private maxRows?: number;
     constructor(private table: "polls" | "poll_votes") {}
     select() {
       return this;
@@ -38,7 +45,16 @@ const db = vi.hoisted(() => {
       this.filters.push((row) => values.includes(row[column]));
       return this;
     }
-    order() {
+    order(column: string, { ascending = true } = {}) {
+      this.sort = { column, ascending };
+      return this;
+    }
+    not(column: string, _operator: string, value: unknown) {
+      this.filters.push((row) => (row[column] ?? null) !== value);
+      return this;
+    }
+    limit(value: number) {
+      this.maxRows = value;
       return this;
     }
     insert(row: Row) {
@@ -54,7 +70,15 @@ const db = vi.hoisted(() => {
       return this;
     }
     private rows() {
-      return state[this.table].filter((row) => this.filters.every((filter) => filter(row)));
+      const rows = state[this.table].filter((row) => this.filters.every((filter) => filter(row)));
+      const sort = this.sort;
+      if (sort)
+        rows.sort(
+          (a, b) =>
+            String(a[sort.column]).localeCompare(String(b[sort.column])) *
+            (sort.ascending ? 1 : -1),
+        );
+      return this.maxRows === undefined ? rows : rows.slice(0, this.maxRows);
     }
     async maybeSingle() {
       const rows = this.rows();
@@ -86,11 +110,11 @@ const db = vi.hoisted(() => {
       const existing = state.poll_votes.find(
         (vote) => vote.poll_id === row.poll_id && vote.participant_hash === row.participant_hash,
       );
+      if (state.insertError) return { data: null, error: state.insertError };
       if (kind === "upsert" && existing) {
         Object.assign(existing, row);
         return { data: null, error: null };
       }
-      if (state.insertError) return { data: null, error: state.insertError };
       if (existing) return { data: null, error: { code: "23505", message: "duplicate key value" } };
       state.poll_votes.push({ id: crypto.randomUUID(), ...row });
       return { data: null, error: null };
@@ -103,6 +127,43 @@ const db = vi.hoisted(() => {
   const client = {
     from: (table: "polls" | "poll_votes") => new Query(table),
     rpc: async (name: string, args: { p_poll_id: string }) => {
+      if (name === "poll_window_clock") {
+        state.polls.forEach((poll) => {
+          if (poll.status === "live" && poll.closes_at && String(poll.closes_at) <= state.now) {
+            poll.status = "closed";
+            poll.updated_at = state.now;
+          }
+        });
+        return { data: state.now, error: null };
+      }
+      if (name === "poll_window_mutate") {
+        const input = args as unknown as {
+          p_poll_id: string;
+          p_operation: string;
+          p_timed: boolean;
+          p_window_minutes?: number;
+        };
+        const poll = state.polls.find((poll) => poll.id === input.p_poll_id)!;
+        if (input.p_operation === "extend-window") {
+          if (poll.status !== "live" || !poll.closes_at || String(poll.closes_at) <= state.now)
+            return { data: null, error: { code: "23514", message: "poll_window_not_live" } };
+          poll.closes_at = new Date(Date.parse(String(poll.closes_at)) + 120_000).toISOString();
+        } else if (input.p_operation.startsWith("open")) {
+          state.polls.forEach((other) => {
+            if (other.id !== poll.id && other.status === "live") other.status = "closed";
+          });
+          poll.status = "live";
+          poll.results_revealed = false;
+          poll.window_minutes = input.p_window_minutes ?? poll.window_minutes ?? 15;
+          poll.closes_at =
+            input.p_operation === "open-window" || input.p_timed
+              ? new Date(Date.parse(state.now) + Number(poll.window_minutes) * 60_000).toISOString()
+              : null;
+        } else if (input.p_operation === "reset-window") {
+          Object.assign(poll, { status: "draft", results_revealed: false, closes_at: null });
+        } else poll.status = "closed";
+        return { data: { poll, serverNow: state.now }, error: null };
+      }
       const votes = state.poll_votes.filter((vote) => vote.poll_id === args.p_poll_id);
       if (name === "poll_multiple_results") {
         const poll = state.polls.find((poll) => poll.id === args.p_poll_id)!;
@@ -182,7 +243,10 @@ async function visitor(): Promise<string> {
 }
 
 beforeEach(() => {
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-existing-server-only-supabase-service-role-key");
+  vi.stubEnv("HOST_ADMIN_PIN", "839204");
   vi.stubEnv("POLL_VOTE_SECRET", "test-secret-that-is-at-least-32-characters-long");
+  db.state.now = "2026-11-28T17:00:00.000Z";
   db.state.insertError = null;
   db.state.poll_votes = [
     { poll_id: "open-1", participant_hash: "earlier-1", option_id: "d" },
@@ -338,7 +402,7 @@ describe("host-controlled live poll API (unchanged)", () => {
   it("still lets a live voter change their answer and keeps results hidden until revealed", async () => {
     const cookie = await visitor();
     const first = await vote("ep003-agent-autonomy", "a", cookie);
-    expect(await first.json()).toEqual({ voted: true });
+    expect(await first.json()).toEqual({ voted: true, serverNow: db.state.now });
     await vote("ep003-agent-autonomy", "b", cookie);
 
     const liveVotes = db.state.poll_votes.filter((row) => row.poll_id === "live-1");
@@ -362,7 +426,7 @@ const multiOptions = ["a", "b", "c", "d", "e", "f"].map((id) => ({
   label: id.toUpperCase(),
   description: "",
 }));
-const { HOST_ADMIN_PIN: HOST_TOKEN } = await import("@/lib/host-pin.server");
+const HOST_PIN = "839204";
 
 function post(body: Record<string, unknown>, cookie?: string, host = false) {
   return handlers.POST({
@@ -371,8 +435,13 @@ function post(body: Record<string, unknown>, cookie?: string, host = false) {
       headers: {
         origin: ORIGIN,
         "content-type": "application/json",
-        ...(cookie ? { cookie } : {}),
-        ...(host ? { authorization: `Bearer ${HOST_TOKEN}` } : {}),
+        ...(cookie || host
+          ? {
+              cookie: [cookie, host ? hostSessionCookie(HOST_PIN).split(";")[0] : null]
+                .filter(Boolean)
+                .join("; "),
+            }
+          : {}),
       },
       body: JSON.stringify(body),
     }),
@@ -381,7 +450,6 @@ function post(body: Record<string, unknown>, cookie?: string, host = false) {
 
 describe("immutable multiple-choice live poll API", () => {
   beforeEach(() => {
-    vi.stubEnv("POLL_ADMIN_TOKEN", HOST_TOKEN);
     db.state.polls.push({
       id: "multi-1",
       slug: MULTI_SLUG,
@@ -448,7 +516,7 @@ describe("immutable multiple-choice live poll API", () => {
       cookie,
     );
     expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({ error: "This poll is closed." });
+    expect(await response.json()).toEqual({ error: "Voting closed. Watch the screen 👀" });
     expect(db.state.poll_votes.filter((vote) => vote.poll_id === "multi-1")).toHaveLength(0);
   });
 
@@ -490,7 +558,7 @@ describe("immutable multiple-choice live poll API", () => {
     expect((await get(`slug=${MULTI_SLUG}&host=1`)).status).toBe(401);
     const host = await handlers.GET({
       request: new Request(`${ORIGIN}/api/polls?slug=${MULTI_SLUG}&host=1`, {
-        headers: { authorization: `Bearer ${HOST_TOKEN}` },
+        headers: { cookie: hostSessionCookie(HOST_PIN).split(";")[0]! },
       }),
     });
     const hostBody = await host.json();
@@ -523,7 +591,7 @@ describe("immutable multiple-choice live poll API", () => {
     expect(body.results.every((result: { percent: number }) => result.percent === 0)).toBe(true);
   });
 
-  it("does not treat a vote POST with a host token as an authorized host read", async () => {
+  it("does not treat a vote POST with a host session as an authorized host read", async () => {
     const cookie = await visitor();
     const body = await (
       await post(
@@ -550,6 +618,158 @@ describe("immutable multiple-choice live poll API", () => {
     expect(revealed).not.toHaveProperty("hostAuthorized");
   });
 
+  describe("database-clock poll windows", () => {
+    beforeEach(() => {
+      db.state.polls.push({
+        id: "window-1",
+        slug: "timed-round",
+        title: "Spot the Bugs",
+        question: "Select all",
+        options,
+        status: "draft",
+        results_revealed: true,
+        allow_multiple: true,
+        correct_option_ids: ["b", "c"],
+        window_minutes: 15,
+        closes_at: null,
+      });
+    });
+    const host = (operation: string, extra: Record<string, unknown> = {}) =>
+      post({ operation, slug: "timed-round", ...extra }, undefined, true);
+
+    it("opens atomically with the configured window, hides results, and returns a camelCase snapshot", async () => {
+      const response = await host("open-window", { closesAt: "2099-01-01T00:00:00Z" });
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toMatchObject({
+        hostAuthorized: true,
+        serverNow: db.state.now,
+        poll: {
+          slug: "timed-round",
+          status: "live",
+          resultsRevealed: false,
+          windowMinutes: 15,
+          closesAt: "2026-11-28T17:15:00.000Z",
+        },
+      });
+      expect(body.poll).not.toHaveProperty("closes_at");
+      expect(body.poll).not.toHaveProperty("results_revealed");
+      expect(db.state.polls.find((poll) => poll.id === "live-1")!.status).toBe("closed");
+    });
+
+    it("preserves legacy open without a deadline but applies timers to ordinary challenge opens", async () => {
+      expect(
+        (await post({ operation: "open", slug: "ep003-agent-autonomy" }, undefined, true)).status,
+      ).toBe(200);
+      expect(db.state.polls.find((poll) => poll.id === "live-1")!.closes_at).toBeNull();
+      const opened = await host("open");
+      expect((await opened.json()).poll.closesAt).toBe("2026-11-28T17:15:00.000Z");
+    });
+
+    it("validates create/update/duplicate window settings and duplicates with no deadline", async () => {
+      for (const windowMinutes of [null, 0, 121, 1.5, "15"]) {
+        expect((await host("open-window", { windowMinutes })).status).toBe(400);
+        const input = {
+          title: "Round",
+          question: "Question",
+          options,
+          windowMinutes,
+        };
+        expect(
+          (await post({ ...input, operation: "create", slug: "bad-window" }, undefined, true))
+            .status,
+        ).toBe(400);
+        expect((await host("update", { ...input, newSlug: "timed-round" })).status).toBe(400);
+        expect((await host("duplicate", { windowMinutes })).status).toBe(400);
+      }
+      const updated = await host("update", {
+        title: "Round",
+        question: "Question",
+        options,
+        newSlug: "timed-round",
+        windowMinutes: 1,
+      });
+      expect((await updated.json()).poll.windowMinutes).toBe(1);
+      const opened = await host("open-window");
+      expect((await opened.json()).poll.closesAt).toBe("2026-11-28T17:01:00.000Z");
+      const copy = await host("duplicate");
+      expect((await copy.json()).poll).toMatchObject({
+        status: "draft",
+        windowMinutes: 1,
+        closesAt: null,
+        resultsRevealed: false,
+      });
+    });
+
+    it("extends only an unexpired live deadline, closes explicitly, and resets without deleting votes", async () => {
+      await host("open-window");
+      const cookie = await visitor();
+      await post({ operation: "vote", slug: "timed-round", optionIds: ["b", "c"] }, cookie);
+      const extended = await host("extend-window");
+      expect((await extended.json()).poll.closesAt).toBe("2026-11-28T17:17:00.000Z");
+      expect((await host("close-window")).status).toBe(200);
+      expect((await host("extend-window")).status).toBe(409);
+      const reset = await host("reset-window");
+      expect((await reset.json()).poll).toMatchObject({
+        status: "draft",
+        closesAt: null,
+        resultsRevealed: false,
+      });
+      expect(db.state.poll_votes.filter((vote) => vote.poll_id === "window-1")).toHaveLength(1);
+    });
+
+    it("reconciles expiry globally and restores a closed timed poll on default and slug reloads", async () => {
+      await host("open-window");
+      db.state.now = "2026-11-28T17:15:00.000Z";
+      for (const query of ["", "slug=timed-round"]) {
+        const body = await (await get(query)).json();
+        expect(body).toMatchObject({
+          serverNow: db.state.now,
+          poll: { slug: "timed-round", status: "closed" },
+        });
+        expect(body.poll).not.toHaveProperty("correctOptionIds");
+        expect(body).not.toHaveProperty("exactCorrectPercent");
+      }
+      const authorized = await get(
+        "slug=timed-round&host=true",
+        hostSessionCookie(HOST_PIN).split(";")[0]!,
+      );
+      expect((await authorized.json()).poll.status).toBe("closed");
+      expect((await host("extend-window")).status).toBe(409);
+    });
+
+    it.each([false, true])(
+      "rejects late %s selection votes and translates a host-close trigger race",
+      async (multiple) => {
+        const poll = db.state.polls.at(-1)!;
+        poll["allow_multiple"] = multiple;
+        await host("open-window");
+        const cookie = await visitor();
+        const input = {
+          operation: "vote",
+          slug: "timed-round",
+          ...(multiple ? { optionIds: ["b", "c"] } : { optionId: "b" }),
+        };
+        db.state.insertError = { code: "23514", message: "poll_voting_closed" };
+        const raced = await post(input, cookie);
+        expect(raced.status).toBe(409);
+        expect(await raced.json()).toEqual({ error: "Voting closed. Watch the screen 👀" });
+        db.state.insertError = null;
+        db.state.now = "2026-11-28T17:15:00.000Z";
+        const late = await post(input, cookie);
+        expect(late.status).toBe(409);
+        expect(await late.json()).toEqual({ error: "Voting closed. Watch the screen 👀" });
+        expect(db.state.poll_votes.filter((vote) => vote.poll_id === "window-1")).toHaveLength(0);
+      },
+    );
+
+    it("retains ordinary no-live behavior when no timed poll has closed", async () => {
+      db.state.polls.forEach((poll) => {
+        if (poll.status === "live") poll.status = "closed";
+      });
+      expect(await (await get("")).json()).toEqual({ poll: null, serverNow: db.state.now });
+    });
+  });
   it("defaults new legacy polls to single-choice and preserves omitted settings on update", async () => {
     const created = await post(
       {
@@ -563,8 +783,8 @@ describe("immutable multiple-choice live poll API", () => {
       true,
     );
     expect((await created.json()).poll).toMatchObject({
-      allow_multiple: false,
-      correct_option_ids: [],
+      allowMultiple: false,
+      correctOptionIds: [],
     });
     const updated = await post(
       {
@@ -579,8 +799,8 @@ describe("immutable multiple-choice live poll API", () => {
       true,
     );
     expect((await updated.json()).poll).toMatchObject({
-      allow_multiple: true,
-      correct_option_ids: ["b", "c", "d", "e"],
+      allowMultiple: true,
+      correctOptionIds: ["b", "c", "d", "e"],
     });
   });
 
@@ -613,18 +833,18 @@ describe("immutable multiple-choice live poll API", () => {
     );
     expect(created.status).toBe(201);
     expect((await created.json()).poll).toMatchObject({
-      allow_multiple: true,
-      correct_option_ids: ["b", "c", "d", "e"],
+      allowMultiple: true,
+      correctOptionIds: ["b", "c", "d", "e"],
       status: "draft",
-      results_revealed: false,
+      resultsRevealed: false,
     });
     const duplicate = await post({ operation: "duplicate", slug: MULTI_SLUG }, undefined, true);
     expect(duplicate.status).toBe(201);
     expect((await duplicate.json()).poll).toMatchObject({
-      allow_multiple: true,
-      correct_option_ids: ["b", "c", "d", "e"],
+      allowMultiple: true,
+      correctOptionIds: ["b", "c", "d", "e"],
       status: "draft",
-      results_revealed: false,
+      resultsRevealed: false,
     });
     const invalidUpdate = await post(
       {
@@ -650,6 +870,6 @@ describe("immutable multiple-choice live poll API", () => {
       true,
     );
     expect(updated.status).toBe(200);
-    expect((await updated.json()).poll.correct_option_ids).toEqual(["c"]);
+    expect((await updated.json()).poll.correctOptionIds).toEqual(["c"]);
   });
 });
