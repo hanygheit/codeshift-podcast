@@ -36,29 +36,28 @@ Each editorial presentation is available at `/episodes/<slug>/slides`; for examp
 
 ### EP005 live challenge: Spot the Bugs
 
-Apply `20261128164000_ep005_spot_the_bugs.sql`, then
-`20261128170000_host_pin_poll_windows.sql` before the show. They seed both rounds as drafts,
-add multi-select voting and database-enforced windows; previous EP005 polls and votes are retained.
-Set `HOST_ADMIN_PIN` in **Lovable Cloud → Secrets** to a PIN of at least four digits (no default).
-Sign in at `/admin/polls` in the presenting browser, then open `/episodes/ep005/slides`.
+**Apply once:** apply `supabase/migrations/20261128210000_episode_live_polls.sql` to the connected
+database. It creates separate state and vote tables, copies any existing EP003 and EP005 live-poll
+votes into them, and leaves the old tables and their data intact. No new secret or Lovable setting
+is needed. The site uses its existing public Supabase client and security-definer RPCs.
 
-1. After the cold open, press **Open voting (15 min)** / **O** on `ep005-spot-the-bugs`.
-   The QR appears, the audience submits once, and the countdown resumes correctly after reload.
-   Close round 1 before Part 2 with **Close now** / **C**; never reveal its answers.
-2. After OWASP, open `ep005-spot-the-bugs-final` with **O**. Round 1's faint ghost markers
-   sit over the live Round 2 bars. The window closes automatically at zero; **+** adds two minutes.
-3. After closing Round 2, press **2 / Before vs After** for paired bars and exact-answer rates,
-   then **3 / Reveal**. Click the next-answer button or press **→** to reveal six options, then
-   the bonus bugs. **1** returns to results. Rehearsal **Reset window** requires confirmation
-   and keeps votes; duplicate a poll to start with fresh votes.
+Open the presentation, choose **🔑 Host**, and enter **1026**. Open or pause voting from the slide;
+reset returns it to preview without deleting votes. Results refresh every two seconds. Round 2 offers
+before/after comparisons and step-by-step answers. **End live** allows everyone to see results and
+answers early; otherwise they become available at the scheduled end. Voting remains open until
+paused. Percentages use voters as the denominator, so multi-select totals can exceed 100%.
+The PIN is a public soft gate against accidental actions, not security against a determined user.
+The PDF shows the question in preview; voting and interactive results are on the website.
 
-Multi-select bars use voters, not total selections, as the denominator, so they can sum above 100%.
-Host controls require the host session cookie and never appear for viewers. Results refresh every
-three seconds; failures show **Results reconnecting…** while keeping the code/options usable.
-Before opening and after closing, the web slide hides the QR. Server deadlines reject late votes
-even if no presentation is open; the last minute pulses amber.
-The PDF has static code, options and QR; round 2's phone reading view has a collapsed
-**Spoiler: answers** section. No answers appear on round 1 or the voting page before host reveal.
+### How to add polls for a new episode
+
+1. Add `src/content/polls/epNNN.ts` with a default export of `EpisodePollDefinition[]`. Give each
+   poll an episode-local ID, question, options, selection mode, explanations and optional answer
+   IDs, code, highlighted lines, bonus or `compareWith` pointing to an earlier poll.
+2. Set `pollId` on the episode's brief slide to that ID. A later round uses `compareWith` in the
+   poll file. The registry discovers episode poll files automatically.
+3. Use the slide's host controls to open voting. Set `durationMinutes` on the episode only if its
+   live runs longer or shorter than the default 90 minutes. No further migration is required.
 
 ## Technology
 
@@ -123,9 +122,9 @@ bun run preview
 | `YOUTUBE_PLAYLIST_ID` | Optional | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.” |
 | `YOUTUBE_CHANNEL_ID` | Optional | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source. |
 
-Apply the migrations in `supabase/migrations/` to the connected Supabase project before enabling
-polls. Poll persistence uses the deployment's server-side Supabase connection; public client
-credentials cannot bypass RLS. All host/admin access uses the server-only `HOST_ADMIN_PIN`.
+The earlier `/polls/<slug>` implementation for unmigrated historical polls uses the migrations in
+`supabase/migrations/` and the deployment's server-side Supabase connection. Its legacy host
+access uses the server-only `HOST_ADMIN_PIN`.
 Set it in **Lovable Cloud → Secrets**, never in a `VITE_` variable. Missing configuration shows
 **Host PIN is not configured. Set HOST_ADMIN_PIN in Lovable Cloud → Secrets.**
 Sign-in creates a Secure, HttpOnly, SameSite=Strict session lasting 12 hours; at most five wrong
@@ -137,11 +136,12 @@ connection; this is not a host credential.
 
 | Variable | Requirement | Purpose |
 | --- | --- | --- |
-| `SUPABASE_URL` | Required for polls | Existing Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Required for polls | Server-only database access; never expose as a `VITE_` variable |
-| `HOST_ADMIN_PIN` | Required for host access | Server-only PIN of at least four digits; shared by all host/admin routes, no default |
+| `SUPABASE_URL` | Required for legacy polls | Existing Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for legacy polls | Server-only database access; never expose as a `VITE_` variable |
+| `HOST_ADMIN_PIN` | Required for legacy host access | Server-only PIN of at least four digits, no default |
 
-The permanent QR in `public/poll-qr.svg` always targets `/poll`. Regenerate the SVG and its presentation matrix with `bun run generate:live-poll-qr` only if that permanent URL changes. The first EP003 poll is seeded as a draft; a host explicitly opens it when ready.
+The permanent QR in `public/poll-qr.svg` still targets `/poll`, which lists open episode polls.
+New episode slides generate their own QR for `/vote/<episode>/<poll>`.
 
 ## Adding episode content
 

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, BookOpen, Youtube } from 'lucide-react';
 import { EpisodePoll } from "@/components/episode-poll";
+import { EpisodeLivePollList } from "@/components/episode-live-poll-list";
 import { PageShell } from '@/components/page-shell';
 import { Tag } from '@/components/site';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,7 @@ function EpisodePage() {
         <img src={ep.thumbnail} alt={`CodeShift EP${pad(ep.number)} episode cover`} className="w-full max-w-sm justify-self-center rounded-xl border shadow-glow lg:max-w-none" />
       </header>
       {poll && <EpisodePoll poll={poll} watchUrl={ep.youtubeUrl} />}
+      <EpisodeLivePollList episodeId={ep.id} />
       <section className="mt-10 border-t pt-7">
         <p className="eyebrow">Inside this episode</p><h2 className="mt-2 text-2xl font-semibold">What you’ll learn</h2>
         <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">{ideas.map((idea, i) => <div key={idea.title} className="flex gap-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary font-mono text-sm font-medium text-primary">0{i + 1}</span><div><h3 className="font-semibold">{idea.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{idea.body}</p>{idea.link && <a className="mt-2 inline-block text-sm text-primary hover:underline" href={idea.link.url} target="_blank" rel="noopener noreferrer">{idea.link.label} ↗</a>}</div></div>)}</div>

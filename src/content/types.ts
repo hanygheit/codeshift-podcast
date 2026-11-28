@@ -85,6 +85,8 @@ export interface Episode {
   shortTitle: string;
   /** ISO date (YYYY-MM-DD) of the scheduled live broadcast, Cairo time 19:00. */
   scheduledDate: string;
+  /** Scheduled live duration, in minutes; defaults to 90. */
+  durationMinutes?: number;
   youtubeVideoId: string;
   youtubeUrl: string;
   thumbnail: string;

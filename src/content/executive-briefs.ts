@@ -16,6 +16,8 @@ export interface BriefPage {
   takeaway?: string;
   cards?: boolean;
   emphasis?: number;
+  /** Episode-local poll ID for the interactive slide overlay. */
+  pollId?: string;
   entries: { title: string; body: string; url?: string }[];
 }
 
@@ -59,6 +61,7 @@ export const EXECUTIVE_BRIEFS: Record<string, BriefPage[]> = {
     },
     {
       id: "live-poll",
+      pollId: "agent-autonomy",
       title: "Your Turn: How Much Would You Trust an AI Coding Agent?",
       section: "LIVE AUDIENCE POLL",
       layout: "matrix",

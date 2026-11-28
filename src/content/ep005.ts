@@ -7,6 +7,7 @@ export const EP005: Episode = {
   title: "The Code Works. Is It Secure? Secure Coding in the AI Era",
   shortTitle: "The Code Works. Is It Secure?",
   scheduledDate: "2026-11-28",
+  durationMinutes: 90,
   youtubeVideoId: "uZOfVM5zcSw",
   youtubeUrl: "https://youtube.com/live/uZOfVM5zcSw",
   thumbnail: "https://i.ytimg.com/vi/uZOfVM5zcSw/maxresdefault.jpg",

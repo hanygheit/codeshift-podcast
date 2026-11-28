@@ -14,12 +14,14 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as PollRouteImport } from './routes/poll'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminPollsRouteImport } from './routes/admin.polls'
+import { Route as ApiEpisodeLivePollsRouteImport } from './routes/api/episode-live-polls'
 import { Route as ApiPollsRouteImport } from './routes/api/polls'
 import { Route as EpisodesIndexRouteImport } from './routes/episodes.index'
 import { Route as EpisodesSlugRouteImport } from './routes/episodes.$slug'
 import { Route as PollsSlugRouteImport } from './routes/polls.$slug'
 import { Route as EpisodesSlugSlidesRouteImport } from './routes/episodes.$slug_.slides'
 import { Route as PollsSlugResultsRouteImport } from './routes/polls.$slug.results'
+import { Route as VoteEpisodeIdPollIdRouteImport } from './routes/vote.$episodeId.$pollId'
 import { Route as ApiPublicPdfSlugRouteImport } from './routes/api/public/pdf.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -45,6 +47,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const AdminPollsRoute = AdminPollsRouteImport.update({
   id: '/admin/polls',
   path: '/admin/polls',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEpisodeLivePollsRoute = ApiEpisodeLivePollsRouteImport.update({
+  id: '/api/episode-live-polls',
+  path: '/api/episode-live-polls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPollsRoute = ApiPollsRouteImport.update({
@@ -77,6 +84,11 @@ const PollsSlugResultsRoute = PollsSlugResultsRouteImport.update({
   path: '/results',
   getParentRoute: () => PollsSlugRoute,
 } as any)
+const VoteEpisodeIdPollIdRoute = VoteEpisodeIdPollIdRouteImport.update({
+  id: '/vote/$episodeId/$pollId',
+  path: '/vote/$episodeId/$pollId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPdfSlugRoute = ApiPublicPdfSlugRouteImport.update({
   id: '/api/public/pdf/$slug',
   path: '/api/public/pdf/$slug',
@@ -89,12 +101,14 @@ export interface FileRoutesByFullPath {
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
+  '/api/episode-live-polls': typeof ApiEpisodeLivePollsRoute
   '/api/polls': typeof ApiPollsRoute
   '/episodes/$slug': typeof EpisodesSlugRoute
   '/polls/$slug': typeof PollsSlugRouteWithChildren
   '/episodes/': typeof EpisodesIndexRoute
   '/episodes/$slug/slides': typeof EpisodesSlugSlidesRoute
   '/polls/$slug/results': typeof PollsSlugResultsRoute
+  '/vote/$episodeId/$pollId': typeof VoteEpisodeIdPollIdRoute
   '/api/public/pdf/$slug': typeof ApiPublicPdfSlugRoute
 }
 export interface FileRoutesByTo {
@@ -103,12 +117,14 @@ export interface FileRoutesByTo {
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
+  '/api/episode-live-polls': typeof ApiEpisodeLivePollsRoute
   '/api/polls': typeof ApiPollsRoute
   '/episodes/$slug': typeof EpisodesSlugRoute
   '/polls/$slug': typeof PollsSlugRouteWithChildren
   '/episodes': typeof EpisodesIndexRoute
   '/episodes/$slug/slides': typeof EpisodesSlugSlidesRoute
   '/polls/$slug/results': typeof PollsSlugResultsRoute
+  '/vote/$episodeId/$pollId': typeof VoteEpisodeIdPollIdRoute
   '/api/public/pdf/$slug': typeof ApiPublicPdfSlugRoute
 }
 export interface FileRoutesById {
@@ -118,12 +134,14 @@ export interface FileRoutesById {
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
+  '/api/episode-live-polls': typeof ApiEpisodeLivePollsRoute
   '/api/polls': typeof ApiPollsRoute
   '/episodes/$slug': typeof EpisodesSlugRoute
   '/polls/$slug': typeof PollsSlugRouteWithChildren
   '/episodes/': typeof EpisodesIndexRoute
   '/episodes/$slug_/slides': typeof EpisodesSlugSlidesRoute
   '/polls/$slug/results': typeof PollsSlugResultsRoute
+  '/vote/$episodeId/$pollId': typeof VoteEpisodeIdPollIdRoute
   '/api/public/pdf/$slug': typeof ApiPublicPdfSlugRoute
 }
 export interface FileRouteTypes {
@@ -134,12 +152,14 @@ export interface FileRouteTypes {
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
+    | '/api/episode-live-polls'
     | '/api/polls'
     | '/episodes/$slug'
     | '/polls/$slug'
     | '/episodes/'
     | '/episodes/$slug/slides'
     | '/polls/$slug/results'
+    | '/vote/$episodeId/$pollId'
     | '/api/public/pdf/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,12 +168,14 @@ export interface FileRouteTypes {
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
+    | '/api/episode-live-polls'
     | '/api/polls'
     | '/episodes/$slug'
     | '/polls/$slug'
     | '/episodes'
     | '/episodes/$slug/slides'
     | '/polls/$slug/results'
+    | '/vote/$episodeId/$pollId'
     | '/api/public/pdf/$slug'
   id:
     | '__root__'
@@ -162,12 +184,14 @@ export interface FileRouteTypes {
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
+    | '/api/episode-live-polls'
     | '/api/polls'
     | '/episodes/$slug'
     | '/polls/$slug'
     | '/episodes/'
     | '/episodes/$slug_/slides'
     | '/polls/$slug/results'
+    | '/vote/$episodeId/$pollId'
     | '/api/public/pdf/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -177,11 +201,13 @@ export interface RootRouteChildren {
   PollRoute: typeof PollRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AdminPollsRoute: typeof AdminPollsRoute
+  ApiEpisodeLivePollsRoute: typeof ApiEpisodeLivePollsRoute
   ApiPollsRoute: typeof ApiPollsRoute
   EpisodesSlugRoute: typeof EpisodesSlugRoute
   PollsSlugRoute: typeof PollsSlugRouteWithChildren
   EpisodesIndexRoute: typeof EpisodesIndexRoute
   EpisodesSlugSlidesRoute: typeof EpisodesSlugSlidesRoute
+  VoteEpisodeIdPollIdRoute: typeof VoteEpisodeIdPollIdRoute
   ApiPublicPdfSlugRoute: typeof ApiPublicPdfSlugRoute
 }
 
@@ -220,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/polls'
       fullPath: '/admin/polls'
       preLoaderRoute: typeof AdminPollsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/episode-live-polls': {
+      id: '/api/episode-live-polls'
+      path: '/api/episode-live-polls'
+      fullPath: '/api/episode-live-polls'
+      preLoaderRoute: typeof ApiEpisodeLivePollsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/polls': {
@@ -264,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PollsSlugResultsRouteImport
       parentRoute: typeof PollsSlugRoute
     }
+    '/vote/$episodeId/$pollId': {
+      id: '/vote/$episodeId/$pollId'
+      path: '/vote/$episodeId/$pollId'
+      fullPath: '/vote/$episodeId/$pollId'
+      preLoaderRoute: typeof VoteEpisodeIdPollIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/pdf/$slug': {
       id: '/api/public/pdf/$slug'
       path: '/api/public/pdf/$slug'
@@ -292,11 +332,13 @@ const rootRouteChildren: RootRouteChildren = {
   PollRoute: PollRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AdminPollsRoute: AdminPollsRoute,
+  ApiEpisodeLivePollsRoute: ApiEpisodeLivePollsRoute,
   ApiPollsRoute: ApiPollsRoute,
   EpisodesSlugRoute: EpisodesSlugRoute,
   PollsSlugRoute: PollsSlugRouteWithChildren,
   EpisodesIndexRoute: EpisodesIndexRoute,
   EpisodesSlugSlidesRoute: EpisodesSlugSlidesRoute,
+  VoteEpisodeIdPollIdRoute: VoteEpisodeIdPollIdRoute,
   ApiPublicPdfSlugRoute: ApiPublicPdfSlugRoute,
 }
 export const routeTree = rootRouteImport

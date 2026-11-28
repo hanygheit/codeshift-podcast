@@ -1,9 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PollAdmin } from "@/components/poll-admin";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin/polls")({
-  head: () => ({
-    meta: [{ title: "Poll Management — CodeShift" }, { name: "robots", content: "noindex" }],
-  }),
-  component: PollAdmin,
+  beforeLoad: () => {
+    throw redirect({
+      to: "/episodes/$slug/slides",
+      params: { slug: "ep005" },
+      search: { slide: "poll-spot-the-bugs", notice: "poll-host-moved" },
+    });
+  },
 });

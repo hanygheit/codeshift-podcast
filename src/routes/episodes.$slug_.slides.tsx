@@ -8,6 +8,7 @@ export const Route = createFileRoute("/episodes/$slug_/slides")({
   validateSearch: z.object({
     slide: z.string().optional().catch(undefined),
     export: z.coerce.number().optional().catch(undefined),
+    notice: z.string().optional().catch(undefined),
   }),
   loader: ({ params }) => {
     const ep = getEpisode(params.slug);
@@ -46,6 +47,9 @@ function Slides() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
+      {s.notice === "poll-host-moved" && (
+        <p className="p-3 text-center" role="status">Poll host controls have moved to the presentation slide.</p>
+      )}
       <DeckPlayer ep={ep} slideId={s.slide} />
     </div>
   );

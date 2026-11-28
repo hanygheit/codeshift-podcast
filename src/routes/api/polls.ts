@@ -730,10 +730,7 @@ async function runPost(request: Request): Promise<Response> {
     if (error && typeof error === "object" && "code" in error && error.code === "PGRST116")
       return failure("The requested poll was not found.", 404);
     console.error("Poll management request failed", error);
-    return failure(
-      "The poll could not be saved. Check the server configuration and try again.",
-      500,
-    );
+    return failure("The poll could not be saved. Please try again.", 500);
   }
 }
 
@@ -762,10 +759,7 @@ export const Route = createFileRoute("/api/polls")({
             ["PGRST202", "PGRST205", "42P01", "42883"].includes(String(error.code))
           )
             return failure("The live-poll database migration has not been applied.", 503);
-          return failure(
-            "Live polls are not available right now. Check the server configuration.",
-            503,
-          );
+          return failure("Live polls are temporarily unavailable.", 503);
         }
       },
       POST: async ({ request }) => {
@@ -777,10 +771,7 @@ export const Route = createFileRoute("/api/polls")({
           if (error && typeof error === "object" && "code" in error && error.code === "P0001")
             return failure("Please wait a moment before submitting again.", 429);
           console.error("Poll submission failed", error);
-          return failure(
-            "Your request could not be completed. Check the server configuration.",
-            503,
-          );
+          return failure("Your request could not be completed. Please try again.", 503);
         }
       },
     },

@@ -1,5 +1,4 @@
 import logo from "@/assets/codeshift-logo.png.asset.json";
-import pollQr from "@/assets/live-poll-qr.json";
 import { Draw } from "@/lib/deck-draw";
 import { measureText, wrapText, type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
 
@@ -7,7 +6,7 @@ import { BUG_CLOSING, BUG_CODE, BUG_CODE_GEOMETRY, BUG_OPTIONS } from "./ep005-b
 
 export function spotTheBugsSlideNodes(
   slide: DeckSlide,
-  { slug, index, total }: { slug: string; index: number; total: number },
+  { index, total }: { index: number; total: number },
 ): Primitive[] {
   const nodes: Primitive[] = [];
   const text = (
@@ -41,10 +40,28 @@ export function spotTheBugsSlideNodes(
   d.ellipse(0.46, 1.03, 0.25, 0.29, { fill: "panel2", line: "teal" });
   d.ellipse(0.5, 0.96, 0.17, 0.11, { fill: "teal", line: null });
   [1.08, 1.17, 1.26].forEach((y) => {
-    d.line([[0.38, y - 0.04], [0.47, y]], { color: "teal" });
-    d.line([[0.7, y], [0.79, y - 0.04]], { color: "teal" });
+    d.line(
+      [
+        [0.38, y - 0.04],
+        [0.47, y],
+      ],
+      { color: "teal" },
+    );
+    d.line(
+      [
+        [0.7, y],
+        [0.79, y - 0.04],
+      ],
+      { color: "teal" },
+    );
   });
-  d.line([[0.585, 1.07], [0.585, 1.29]], { color: "teal" });
+  d.line(
+    [
+      [0.585, 1.07],
+      [0.585, 1.29],
+    ],
+    { color: "teal" },
+  );
   d.icon("bot", "primary", 0.4, 1.49, 0.26);
   d.icon("circle-check", "green", 6.15, 1.49, 0.26);
   nodes.push(...d.nodes);
@@ -96,49 +113,21 @@ export function spotTheBugsSlideNodes(
       cursor += width;
     });
   });
-  const qrX = 1280,
-    qrY = 334,
-    qrSize = 156,
-    unit = qrSize / pollQr.rows.length;
-  nodes.push({ kind: "rect", x: qrX, y: qrY, width: qrSize, height: qrSize, ink: "foreground" });
-  pollQr.rows.forEach((row, r) => {
-    for (let c = 0; c < row.length; c++)
-      if (row[c] === "1")
-        nodes.push({
-          kind: "rect",
-          x: qrX + c * unit,
-          y: qrY + r * unit,
-          width: unit,
-          height: unit,
-          ink: "background",
-        });
-  });
-  nodes.push({
-    kind: "link",
-    x: qrX,
-    y: qrY,
-    width: qrSize,
-    height: qrSize,
-    url: pollQr.url,
-    label: "Scan to vote at /poll",
-  });
-  text("Scan. Vote.", 1460, 345, 400, 30, "title", "teal");
-  text("Watch the bars move.", 1460, 388, 400, 26, "body");
-  text("Results appear live during the show", 1460, 432, 400, 20, "body", "muted");
+  text("Voting opens soon", 1280, 345, 584, 30, "title", "teal");
+  if (slide.pollId)
+    nodes.push({
+      kind: "link",
+      x: 1280,
+      y: 345,
+      width: 584,
+      height: 40,
+      url: `https://codeshift-podcast.lovable.app/vote/ep005/${slide.pollId}`,
+      label: "Open the poll",
+    });
   BUG_OPTIONS.forEach((option, i) => {
     text(`${option.id.toUpperCase()} / ${option.label}`, 1280, 520 + i * 72, 584, 22, "body");
   });
   text(slide.takeaway ?? BUG_CLOSING, 56, 970, 1808, 23, "body", "teal");
-  text("Host results >", 56, 1035, 350, 18, "mono", "muted");
-  nodes.push({
-    kind: "link",
-    x: 56,
-    y: 1025,
-    width: 350,
-    height: 40,
-    url: `https://codeshift-podcast.lovable.app/polls/${slug}/results?host=true`,
-    label: "Host results",
-  });
   text(
     `${String(index).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
     1640,
