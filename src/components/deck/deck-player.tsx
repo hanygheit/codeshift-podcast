@@ -16,6 +16,7 @@ import { formatDate, pad } from "@/content/episodes";
 import { boundedSlide, slideIndex } from "@/lib/deck-model";
 import { buildDeck, SlideFrame } from "./deck-slides";
 import { DownloadPdfButton } from "./download-pdf";
+import { LivePollResults } from "./live-poll-results";
 import { Button } from "@/components/ui/button";
 
 export function Scaled({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -139,6 +140,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   };
   const immersive = fullscreen || fallback || nativePending;
   if (!slide) return null;
+  const livePoll = ep.livePolls?.[slide.id];
   const resourceIndex = slides.findIndex((s) => s.part === "resources");
   const select = (n: number) => {
     go(n);
@@ -224,6 +226,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
+            {livePoll && <LivePollResults key={slide.id} {...livePoll} />}
           </Scaled>
         </div>
         <article
@@ -270,6 +273,19 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               </div>
             ))}
           </div>
+          {livePoll && (
+            <div className="mt-5 flex flex-col gap-3">
+              <a href="https://codeshift-podcast.lovable.app/poll" className="text-teal">
+                Vote at codeshift-podcast.lovable.app/poll ↗
+              </a>
+              <a
+                href={`https://codeshift-podcast.lovable.app/polls/${livePoll.slug}/results?host=true`}
+                className="text-teal"
+              >
+                Host results ↗
+              </a>
+            </div>
+          )}
           {slide.takeaway && (
             <p className="mt-6 border-l-2 border-teal pl-4 font-semibold text-teal">
               {slide.takeaway}
