@@ -53,12 +53,15 @@ function EpisodePage() {
   const idx = ordered.findIndex(e => e.id === ep.id);
   const prev = ordered[idx - 1], next = ordered[idx + 1];
   const poll = EPISODE_POLLS[ep.id];
-  const ideas = ep.brief?.packages ? [
+  const ideas: { title: string; body: string; link?: { label: string; url: string } }[] = ep.brief?.packages ? [
     { title: 'Six learning packages for the AI era', body: ep.takeaways[0] ?? '' },
     { title: 'Priorities by career level', body: ep.takeaways[1] ?? '' },
     { title: 'AI-assisted and agentic learning', body: ep.takeaways[2] ?? '' },
     { title: 'A practical company adoption roadmap', body: ep.takeaways[4] ?? '' },
-  ] : (ep.brief?.lessons ?? ep.takeaways.map(title => ({ title, body: '' }))).slice(0, 4);
+  ] : [
+    ...(ep.brief?.lessons ?? ep.takeaways.map(title => ({ title, body: '' }))).slice(0, 4),
+    ...(ep.brief?.lessons.slice(4).filter(lesson => lesson.link) ?? []),
+  ];
   return <PageShell>
     <article className="mx-auto max-w-6xl px-5 py-8 md:py-10">
       <Link to="/episodes" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All episodes</Link>
@@ -78,7 +81,7 @@ function EpisodePage() {
       {poll && <EpisodePoll poll={poll} watchUrl={ep.youtubeUrl} />}
       <section className="mt-10 border-t pt-7">
         <p className="eyebrow">Inside this episode</p><h2 className="mt-2 text-2xl font-semibold">What you’ll learn</h2>
-        <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">{ideas.map((idea, i) => <div key={idea.title} className="flex gap-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary font-mono text-sm font-medium text-primary">0{i + 1}</span><div><h3 className="font-semibold">{idea.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{idea.body}</p></div></div>)}</div>
+        <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">{ideas.map((idea, i) => <div key={idea.title} className="flex gap-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary font-mono text-sm font-medium text-primary">0{i + 1}</span><div><h3 className="font-semibold">{idea.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{idea.body}</p>{idea.link && <a className="mt-2 inline-block text-sm text-primary hover:underline" href={idea.link.url} target="_blank" rel="noopener noreferrer">{idea.link.label} ↗</a>}</div></div>)}</div>
       </section>
       <details className="mt-8 border-y py-4"><summary className="cursor-pointer text-sm font-semibold">Watch here</summary><div className="mt-4 max-w-2xl"><YouTubeEmbed id={ep.youtubeVideoId} title={ep.title} thumbnail={ep.thumbnail} /></div></details>
       <nav aria-label="Episode navigation" className="mt-7 grid gap-5 sm:grid-cols-2">

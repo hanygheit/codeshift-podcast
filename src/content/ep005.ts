@@ -88,6 +88,7 @@ export const EP005: Episode = {
       {
         title: "Brief it, review it, bound it",
         body: "Give the agent security requirements, verify its work independently and limit what it can touch.",
+        link: { label: "AI Agent On-Call", url: "https://ai-agent-on-call.lovable.app/" },
       },
     ],
     actions: [
@@ -181,6 +182,13 @@ export const EP005: Episode = {
             provider: "Hany Saad · Talk",
             url: "https://ai-agent-on-call.lovable.app/",
             access: "Free",
+          },
+          {
+            title: "AI Agent On-Call",
+            provider: "Companion · Agent permissions & safe operation",
+            url: "https://ai-agent-on-call.lovable.app/",
+            access: "Free",
+            showDuplicateUrl: true,
           },
           {
             title: "AI Agent on Call",

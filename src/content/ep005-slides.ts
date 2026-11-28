@@ -294,6 +294,7 @@ export const EP005_BRIEF: BriefPage[] = [
       {
         title: "Permissions",
         body: "Allowed tools and commands, approval requirements and denials.",
+        url: "https://ai-agent-on-call.lovable.app/",
       },
       {
         title: "Hooks",
