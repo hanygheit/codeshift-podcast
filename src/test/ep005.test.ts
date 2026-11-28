@@ -79,31 +79,23 @@ describe("EP005", () => {
     }
   });
 
-  it("links all resources and the two poll destinations", () => {
+  it("links all resources and keeps poll slides in preview for PDF readers", () => {
     const links = deck.flatMap((item) =>
       item.nodes.filter((node) => node.kind === "link").map((node) => node.url),
     );
     for (const resource of ep.brief!.resourceGroups.flatMap((group) => group.items))
       expect(links).toContain(resource.url);
-    for (const [id, poll] of Object.entries(ep.livePolls!)) {
-      const urls = slide(id)
-        .nodes.filter((node) => node.kind === "link")
-        .map((node) => node.url);
-      expect(urls).toContain("https://codeshift-podcast.lovable.app/poll");
-      expect(urls).toContain(
-        `https://codeshift-podcast.lovable.app/polls/${poll.slug}/results?host=true`,
-      );
+    for (const id of Object.keys(ep.livePolls!)) {
+      expect(slide(id).pollId).toBeTruthy();
+      expect(
+        slide(id).nodes.some(
+          (node) => node.kind === "text" && node.lines.includes("Voting opens soon"),
+        ),
+      ).toBe(true);
+      expect(
+        slide(id).nodes.some((node) => node.kind === "link" && node.url.endsWith("/poll")),
+      ).toBe(false);
     }
-    expect(
-      deck
-        .filter((item) =>
-          item.nodes.some(
-            (node) =>
-              node.kind === "link" && node.url === "https://codeshift-podcast.lovable.app/poll",
-          ),
-        )
-        .map((item) => item.id),
-    ).toEqual(["poll-spot-the-bugs", "poll-spot-the-bugs-final"]);
   });
 
   it("shows all official API and LLM risk names", () => {

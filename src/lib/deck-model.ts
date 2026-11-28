@@ -97,6 +97,7 @@ export interface DeckSlide {
   takeaway?: string;
   cards?: boolean;
   emphasis?: number;
+  pollId?: string;
   objective?: string;
   topics?: string;
   packageId?: string;
@@ -567,7 +568,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     if (ep.id === "ep005") s.nodes = ep005PresentationNodes(s);
     const poll = ep.livePolls?.[s.id];
     if (poll?.challenge === "spot-the-bugs")
-      s.nodes = spotTheBugsSlideNodes(s, { slug: poll.slug, index: i + 1, total: slides.length });
+      s.nodes = spotTheBugsSlideNodes(s, { index: i + 1, total: slides.length });
     else if (poll)
       s.nodes = livePollSlideNodes(s, {
         episodeLabel: `CodeShift / EP${pad(ep.number)}`,

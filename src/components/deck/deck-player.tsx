@@ -19,6 +19,8 @@ import { DownloadPdfButton } from "./download-pdf";
 import { LivePollResults } from "./live-poll-results";
 import { SpotTheBugsResults } from "./spot-the-bugs-results";
 import { SpotTheBugsReadingAnswers, SpotTheBugsReadingCode } from "./spot-the-bugs-reading";
+import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
+import { getEpisodePoll } from "@/content/polls";
 import { Button } from "@/components/ui/button";
 
 export function Scaled({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -143,6 +145,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const immersive = fullscreen || fallback || nativePending;
   if (!slide) return null;
   const livePoll = ep.livePolls?.[slide.id];
+  const definition = slide.pollId ? getEpisodePoll(ep.id, slide.pollId) : undefined;
   const resourceIndex = slides.findIndex((s) => s.part === "resources");
   const select = (n: number) => {
     go(n);
@@ -228,12 +231,22 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
-            {livePoll &&
+            {slide.pollId ? (
+              <EpisodeLivePollPanel
+                key={slide.id}
+                episodeId={ep.id}
+                pollId={slide.pollId}
+                overlay
+                fallbackOptions={slide.entries.map((entry) => entry.title)}
+              />
+            ) : (
+              livePoll &&
               (livePoll.challenge === "spot-the-bugs" ? (
                 <SpotTheBugsResults key={slide.id} {...livePoll} />
               ) : (
                 <LivePollResults key={slide.id} {...livePoll} />
-              ))}
+              ))
+            )}
           </Scaled>
         </div>
         <article
@@ -250,7 +263,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           {slide.subtitle && (
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{slide.subtitle}</p>
           )}
-          {livePoll?.challenge === "spot-the-bugs" && <SpotTheBugsReadingCode />}
+          {livePoll?.challenge === "spot-the-bugs" && !slide.pollId && <SpotTheBugsReadingCode />}
           {slide.objective && (
             <div className="mt-5 border-l-2 border-teal pl-4">
               <h2 className="text-lg font-semibold">Learning objective</h2>
@@ -259,42 +272,56 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               <p className="mt-2 leading-relaxed text-muted-foreground">{slide.topics}</p>
             </div>
           )}
-          <div className="mt-6 divide-y">
-            {slide.entries.map((e, n) => (
-              <div key={n} className="py-5 first:pt-0">
-                {e.url ? (
-                  <a
-                    href={e.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block min-h-11 text-lg font-semibold text-teal"
-                  >
-                    {e.title} ↗
-                  </a>
-                ) : (
-                  e.title && <h2 className="text-lg font-semibold">{e.title}</h2>
-                )}
-                <p className="mt-2 whitespace-pre-line leading-relaxed text-muted-foreground">
-                  {e.body}
-                </p>
-                {e.meta && <p className="mt-3 font-mono text-xs text-teal">{e.meta}</p>}
-              </div>
-            ))}
-          </div>
-          {livePoll && (
-            <div className="mt-5 flex flex-col gap-3">
-              <a href="https://codeshift-podcast.lovable.app/poll" className="text-teal">
-                Vote at codeshift-podcast.lovable.app/poll ↗
-              </a>
-              <a
-                href={`https://codeshift-podcast.lovable.app/polls/${livePoll.slug}/results?host=true`}
-                className="text-teal"
-              >
-                Host results ↗
-              </a>
+          {!slide.pollId && (
+            <div className="mt-6 divide-y">
+              {slide.entries.map((e, n) => (
+                <div key={n} className="py-5 first:pt-0">
+                  {e.url ? (
+                    <a
+                      href={e.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block min-h-11 text-lg font-semibold text-teal"
+                    >
+                      {e.title} ↗
+                    </a>
+                  ) : (
+                    e.title && <h2 className="text-lg font-semibold">{e.title}</h2>
+                  )}
+                  <p className="mt-2 whitespace-pre-line leading-relaxed text-muted-foreground">
+                    {e.body}
+                  </p>
+                  {e.meta && <p className="mt-3 font-mono text-xs text-teal">{e.meta}</p>}
+                </div>
+              ))}
             </div>
           )}
-          {livePoll?.challenge === "spot-the-bugs" && livePoll.compareWith && (
+          {slide.pollId ? (
+            <EpisodeLivePollPanel
+              key={slide.id}
+              episodeId={ep.id}
+              pollId={slide.pollId}
+              showCode
+              fallbackCode={definition?.code}
+              fallbackQuestion={definition?.question}
+              fallbackOptions={slide.entries.map((entry) => entry.title)}
+            />
+          ) : (
+            livePoll && (
+              <div className="mt-5 flex flex-col gap-3">
+                <a href="https://codeshift-podcast.lovable.app/poll" className="text-teal">
+                  Vote at codeshift-podcast.lovable.app/poll ↗
+                </a>
+                <a
+                  href={`https://codeshift-podcast.lovable.app/polls/${livePoll.slug}/results?host=true`}
+                  className="text-teal"
+                >
+                  Host results ↗
+                </a>
+              </div>
+            )
+          )}
+          {livePoll?.challenge === "spot-the-bugs" && !slide.pollId && livePoll.compareWith && (
             <SpotTheBugsReadingAnswers />
           )}
           {slide.takeaway && (

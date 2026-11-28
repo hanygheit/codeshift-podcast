@@ -34,6 +34,7 @@ export const EP005_BRIEF: BriefPage[] = [
   },
   {
     id: "poll-spot-the-bugs",
+    pollId: "spot-the-bugs-r1",
     title: "🐞 Spot the Bugs",
     section: "PART 1 · LIVE POLL",
     layout: "canvas",
@@ -258,6 +259,7 @@ export const EP005_BRIEF: BriefPage[] = [
   },
   {
     id: "poll-spot-the-bugs-final",
+    pollId: "spot-the-bugs-r2",
     title: "🐞 Spot the Bugs",
     section: "PART 5 · SPOT THE BUGS · ROUND 2",
     layout: "canvas",
