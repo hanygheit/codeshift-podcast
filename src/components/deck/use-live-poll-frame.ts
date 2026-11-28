@@ -4,7 +4,12 @@ import type { PollResponse } from "@/components/poll-view";
 async function getPoll(slug: string, signal: AbortSignal): Promise<PollResponse> {
   const query = new URLSearchParams({ slug, host: "1" });
   let response = await fetch(`/api/polls?${query}`, { signal });
-  if (response.status === 401) {
+  const hostNotConfigured =
+    response.status === 503 &&
+    ((await response.json()) as { error?: string }).error?.startsWith(
+      "Host PIN is not configured.",
+    );
+  if (response.status === 401 || hostNotConfigured) {
     query.delete("host");
     response = await fetch(`/api/polls?${query}`, { signal });
   }

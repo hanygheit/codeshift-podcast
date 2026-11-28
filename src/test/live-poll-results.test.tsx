@@ -69,6 +69,42 @@ describe("live poll results", () => {
     expect(fetch.mock.calls[1]?.[0]).toBe("/api/polls?slug=ep005-green-pr");
   });
 
+  it("keeps public poll access working when the host PIN is not configured", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        response(
+          {
+            error: "Host PIN is not configured. Set HOST_ADMIN_PIN in Lovable Cloud → Secrets.",
+          },
+          503,
+        ),
+      )
+      .mockResolvedValueOnce(response({ poll }));
+    vi.stubGlobal("fetch", fetch);
+    render(<LivePollResults slug="ep005-green-pr" />);
+    await flush();
+    expect(fetch.mock.calls[1]?.[0]).toBe("/api/polls?slug=ep005-green-pr");
+    expect(screen.getByText("Results appear when the hosts reveal them")).toBeTruthy();
+    expect(screen.queryByText("Reconnecting…")).toBeNull();
+  });
+
+  it("does not conceal database failures as a missing host PIN", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      response(
+        {
+          error: "The live-poll database migration has not been applied.",
+        },
+        503,
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    render(<LivePollResults slug="ep005-green-pr" />);
+    await flush();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+  });
+
   it("shows revealed public results", async () => {
     vi.stubGlobal(
       "fetch",
