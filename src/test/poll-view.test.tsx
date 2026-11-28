@@ -38,6 +38,27 @@ afterEach(() => {
 });
 
 describe("multi-select voter UI", () => {
+  it("switches to the closed-window message and removes voting controls after a server refresh", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      response({
+        poll: {
+          ...poll,
+          windowMinutes: 15,
+          closesAt: new Date(Date.now() + 1000).toISOString(),
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    render(<PollView />);
+    await flush();
+    expect(screen.getByRole("button", { name: "Submit my answers" })).toBeTruthy();
+    fetch.mockResolvedValue(response({ poll: { ...poll, status: "closed" } }));
+    await act(async () => vi.advanceTimersByTimeAsync(4000));
+    expect(screen.getByText("Voting closed. Watch the screen 👀")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Submit my answers" })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("requires a nonempty selection and sends exactly the selected optionIds", async () => {
     const fetch = vi
       .fn()

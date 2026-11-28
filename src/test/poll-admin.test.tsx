@@ -19,6 +19,7 @@ const poll = {
   resultsRevealed: false,
   allowMultiple: true,
   correctOptionIds: ["line-2"],
+  windowMinutes: 20,
 };
 const response = (body: object) => ({ ok: true, json: async () => body }) as Response;
 async function flush() {
@@ -42,6 +43,7 @@ describe("multi-select host editor", () => {
     render(<PollAdmin />);
     await flush();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Voting window (minutes)")).toHaveValue(20);
     expect(screen.getByRole("checkbox", { name: "Allow multiple answers" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Second line" })).toBeChecked();
     fireEvent.change(screen.getByLabelText("Poll title"), { target: { value: "New title" } });
@@ -55,6 +57,7 @@ describe("multi-select host editor", () => {
       options: poll.options,
       allowMultiple: true,
       correctOptionIds: ["line-2"],
+      windowMinutes: 20,
     });
   });
 
@@ -78,6 +81,7 @@ describe("multi-select host editor", () => {
       slug: "ep005-bugs",
       allowMultiple: true,
       correctOptionIds: ["y"],
+      windowMinutes: 15,
       options: [
         { id: "x", label: "First", description: "One" },
         { id: "y", label: "Second", description: "Two" },
@@ -150,5 +154,34 @@ describe("multi-select host editor", () => {
     expect(payload).not.toHaveProperty("allowMultiple");
     expect(payload).not.toHaveProperty("correctOptionIds");
     expect(payload.options.map((option: { id: string }) => option.id)).toEqual(["a", "b"]);
+  });
+
+  it("opens a multi-select poll using the server timed-window operation", async () => {
+    const fetch = vi.fn().mockResolvedValue(response({ polls: [{ poll, total: 0 }] }));
+    vi.stubGlobal("fetch", fetch);
+    render(<PollAdmin />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Open poll" }));
+    await flush();
+    expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({
+      operation: "open-window",
+      slug: poll.slug,
+    });
+  });
+
+  it("shows the actionable missing-PIN message on sign-in", async () => {
+    const error = "Host PIN is not configured. Set HOST_ADMIN_PIN in Lovable Cloud → Secrets.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error }),
+      }),
+    );
+    render(<PollAdmin />);
+    await flush();
+    expect(screen.getByText(error)).toBeTruthy();
+    expect(screen.getByLabelText("Host PIN")).toHaveAttribute("pattern", "[0-9]{4,}");
   });
 });

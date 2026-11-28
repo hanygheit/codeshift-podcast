@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PollResponse } from "@/components/poll-view";
 
 async function getPoll(slug: string, signal: AbortSignal): Promise<PollResponse> {
@@ -15,10 +15,21 @@ async function getPoll(slug: string, signal: AbortSignal): Promise<PollResponse>
 }
 
 export function useLivePollFrame(slug: string, compareWith?: string) {
-  const [frame, setFrame] = useState<{ current: PollResponse; opening?: PollResponse } | null>(
-    null,
-  );
+  const [frame, setFrame] = useState<{
+    current: PollResponse;
+    opening?: PollResponse;
+    receivedAt: number;
+  } | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const refresh = useCallback(() => setRefreshVersion((version) => version + 1), []);
+  const applySnapshot = useCallback((current: PollResponse) => {
+    setFrame((previous) => ({
+      ...previous,
+      current,
+      receivedAt: Date.now(),
+    }));
+  }, []);
   useEffect(() => {
     const portrait = window.matchMedia?.("(max-width: 700px) and (orientation: portrait)");
     let controller: AbortController | undefined;
@@ -44,7 +55,7 @@ export function useLivePollFrame(slug: string, compareWith?: string) {
             compareWith ? getPoll(compareWith, request.signal) : Promise.resolve(undefined),
           ]);
           if (!request.signal.aborted) {
-            setFrame({ current, ...(opening ? { opening } : {}) });
+            setFrame({ current, ...(opening ? { opening } : {}), receivedAt: Date.now() });
             setReconnecting(false);
           }
         } catch {
@@ -65,6 +76,6 @@ export function useLivePollFrame(slug: string, compareWith?: string) {
       document.removeEventListener("visibilitychange", syncVisibility);
       portrait?.removeEventListener("change", syncVisibility);
     };
-  }, [slug, compareWith]);
-  return { frame, reconnecting };
+  }, [slug, compareWith, refreshVersion]);
+  return { frame, reconnecting, refresh, applySnapshot };
 }

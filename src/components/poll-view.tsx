@@ -14,6 +14,8 @@ export type PollData = {
   resultsRevealed: boolean;
   allowMultiple?: boolean;
   correctOptionIds?: string[];
+  closesAt?: string | null;
+  windowMinutes?: number;
 };
 export type PollResponse = {
   poll: PollData | null;
@@ -25,6 +27,7 @@ export type PollResponse = {
   exactCorrectPercent?: number | undefined;
   alreadyVoted?: boolean;
   error?: string;
+  serverNow?: string;
 };
 
 export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?: boolean }) {
@@ -258,7 +261,9 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
           ) : (
             <>
               <p className="poll-closed-message">
-                This poll is closed. Thanks for being part of the conversation.
+                {poll.closesAt || multi
+                  ? "Voting closed. Watch the screen 👀"
+                  : "This poll is closed. Thanks for being part of the conversation."}
               </p>
               {resultsVisible && (
                 <PollResults
