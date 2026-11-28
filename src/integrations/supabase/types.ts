@@ -14,13 +14,181 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      poll_host_login_attempts: {
+        Row: {
+          ip_hash: string
+          window_started_at: string
+          wrong_attempts: number
+        }
+        Insert: {
+          ip_hash: string
+          window_started_at: string
+          wrong_attempts: number
+        }
+        Update: {
+          ip_hash?: string
+          window_started_at?: string
+          wrong_attempts?: number
+        }
+        Relationships: []
+      }
+      poll_private_settings: {
+        Row: {
+          id: boolean
+          salt: string
+        }
+        Insert: {
+          id?: boolean
+          salt: string
+        }
+        Update: {
+          id?: boolean
+          salt?: string
+        }
+        Relationships: []
+      }
+      poll_votes: {
+        Row: {
+          created_at: string
+          id: string
+          network_hash: string | null
+          option_id: string | null
+          option_ids: string[] | null
+          participant_hash: string
+          poll_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          network_hash?: string | null
+          option_id?: string | null
+          option_ids?: string[] | null
+          participant_hash: string
+          poll_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          network_hash?: string | null
+          option_id?: string | null
+          option_ids?: string[] | null
+          participant_hash?: string
+          poll_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          allow_multiple: boolean
+          closes_at: string | null
+          correct_option_ids: string[]
+          created_at: string
+          episode_number: number | null
+          id: string
+          options: Json
+          question: string
+          results_revealed: boolean
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+          window_minutes: number
+        }
+        Insert: {
+          allow_multiple?: boolean
+          closes_at?: string | null
+          correct_option_ids?: string[]
+          created_at?: string
+          episode_number?: number | null
+          id?: string
+          options: Json
+          question: string
+          results_revealed?: boolean
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+          window_minutes?: number
+        }
+        Update: {
+          allow_multiple?: boolean
+          closes_at?: string | null
+          correct_option_ids?: string[]
+          created_at?: string
+          episode_number?: number | null
+          id?: string
+          options?: Json
+          question?: string
+          results_revealed?: boolean
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          window_minutes?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      cast_open_poll_vote: {
+        Args: { p_option: string; p_slug: string; p_voter: string }
+        Returns: Json
+      }
+      get_open_poll: {
+        Args: { p_slug: string; p_voter: string }
+        Returns: Json
+      }
+      poll_choice_ids_valid: {
+        Args: { allow_empty: boolean; ids: string[]; options: Json }
+        Returns: boolean
+      }
+      poll_client_network: { Args: never; Returns: string }
+      poll_host_login_attempt: {
+        Args: { p_correct: boolean; p_ip_hash: string }
+        Returns: boolean
+      }
+      poll_multiple_results: {
+        Args: { p_poll_id: string }
+        Returns: {
+          exact_correct_count: number
+          option_id: string
+          vote_count: number
+          voter_count: number
+        }[]
+      }
+      poll_options_valid: { Args: { options: Json }; Returns: boolean }
+      poll_private_hash: { Args: { p_value: string }; Returns: string }
+      poll_result_counts: {
+        Args: { p_poll_id: string }
+        Returns: {
+          option_id: string
+          vote_count: number
+        }[]
+      }
+      poll_window_clock: { Args: never; Returns: string }
+      poll_window_mutate: {
+        Args: {
+          p_operation: string
+          p_poll_id: string
+          p_timed?: boolean
+          p_window_minutes?: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
