@@ -74,11 +74,47 @@ function jsonOptions(options: PollOption[]): Json {
   }));
 }
 
+function parseChoiceIds(
+  value: unknown,
+  options: PollOption[],
+  allowEmpty = false,
+): string[] | null {
+  if (
+    !Array.isArray(value) ||
+    (!allowEmpty && value.length === 0) ||
+    !value.every((id) => typeof id === "string" && options.some((option) => option.id === id)) ||
+    new Set(value).size !== value.length
+  )
+    return null;
+  return value;
+}
+
+function pollSettings(input: Record<string, unknown>, options: PollOption[], source?: Poll) {
+  const allowMultiple =
+    input["allowMultiple"] === undefined
+      ? (source?.allow_multiple ?? false)
+      : input["allowMultiple"];
+  const correctOptionIds = parseChoiceIds(
+    input["correctOptionIds"] === undefined
+      ? (source?.correct_option_ids ?? [])
+      : input["correctOptionIds"],
+    options,
+    true,
+  );
+  if (typeof allowMultiple !== "boolean" || !correctOptionIds)
+    throw new PollInputError(
+      "Provide a boolean selection mode and unique valid correct choice IDs.",
+    );
+  return { allow_multiple: allowMultiple, correct_option_ids: correctOptionIds };
+}
+
 function getVoterSecret(): string {
   const secret = process.env["POLL_VOTE_SECRET"];
-  if (!secret || secret.length < 32)
-    throw new Error("POLL_VOTE_SECRET must be configured with at least 32 characters.");
-  return secret;
+  if (secret && secret.length >= 32) return secret;
+  const serverKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!serverKey)
+    throw new Error("Live polls need the deployment's server-side Supabase connection.");
+  return createHash("sha256").update(`codeshift-live-voter:${serverKey}`).digest("hex");
 }
 
 function issueVoterCookie(request: Request): { value: string; cookie?: string } {
@@ -139,8 +175,11 @@ function adminCookie(token: string): string | null {
   return `${ADMIN_COOKIE_NAME}=${expires}.${signature}; Path=/; Max-Age=${adminCookieAge}; HttpOnly; SameSite=Strict${secure}`;
 }
 
+let pollsClientModule: Promise<typeof import("@/integrations/supabase/client.server")> | undefined;
+
 async function getPollsClient() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  pollsClientModule ??= import("@/integrations/supabase/client.server");
+  const { supabaseAdmin } = await pollsClientModule;
   return supabaseAdmin;
 }
 
@@ -156,18 +195,39 @@ async function countVotes(pollId: string): Promise<{ results: Result[]; total: n
 async function pollView(poll: Poll, host: boolean, participantHash?: string) {
   const options = parseOptions(poll.options);
   if (!options) throw new Error("Poll options are invalid.");
-  const { results, total } = await countVotes(poll.id);
+  let results: Result[];
+  let total: number;
+  let exactCorrectPercent: number | undefined;
+  if (poll.allow_multiple) {
+    const db = await getPollsClient();
+    const { data, error } = await db.rpc("poll_multiple_results", { p_poll_id: poll.id });
+    if (error) throw error;
+    const counts = data ?? [];
+    total = counts[0]?.voter_count ?? 0;
+    results = calculatePollResults(
+      counts.map((row) => ({ optionId: row.option_id, count: row.vote_count })),
+      total,
+    ).results;
+    if (host || poll.results_revealed)
+      exactCorrectPercent = total
+        ? Math.round(((counts[0]?.exact_correct_count ?? 0) / total) * 100)
+        : 0;
+  } else {
+    ({ results, total } = await countVotes(poll.id));
+  }
   let myVote: string | null = null;
+  let myVotes: string[] | null = null;
   if (participantHash) {
     const db = await getPollsClient();
     const { data, error } = await db
       .from("poll_votes")
-      .select("option_id")
+      .select("option_id,option_ids")
       .eq("poll_id", poll.id)
       .eq("participant_hash", participantHash)
       .maybeSingle();
     if (error) throw error;
     myVote = data?.option_id ?? null;
+    myVotes = data?.option_ids ?? null;
   }
   return {
     poll: {
@@ -179,13 +239,18 @@ async function pollView(poll: Poll, host: boolean, participantHash?: string) {
       options,
       status: poll.status,
       resultsRevealed: poll.results_revealed,
+      allowMultiple: poll.allow_multiple ?? false,
+      ...(host || poll.results_revealed ? { correctOptionIds: poll.correct_option_ids ?? [] } : {}),
       updatedAt: poll.updated_at,
     },
     // Always-open episode polls show results to a participant only after they have voted.
-    ...(host || poll.results_revealed || (poll.status === "open" && myVote)
+    ...(host || poll.results_revealed || (poll.status === "open" && (myVote || myVotes))
       ? { total, results }
       : {}),
     ...(myVote ? { myVote } : {}),
+    ...(myVotes ? { myVotes } : {}),
+    ...(host ? { hostAuthorized: true } : {}),
+    ...(exactCorrectPercent !== undefined ? { exactCorrectPercent } : {}),
   };
 }
 
@@ -330,6 +395,7 @@ async function createPoll(input: Record<string, unknown>, source?: Poll): Promis
     options: jsonOptions(options),
     status: "draft",
     results_revealed: false,
+    ...pollSettings(input, options, source),
   };
   const { data, error } = await db.from("polls").insert(row).select("*").single();
   if (error) throw error;
@@ -352,8 +418,10 @@ async function runPost(request: Request): Promise<Response> {
 
   const operation = body["operation"] as Operation | "episode-vote" | "episode-results";
   if (operation === "episode-results") {
-    if (!isAuthorized(request) &&
-      (typeof body["pin"] !== "string" || !tokensMatch(body["pin"], HOST_ADMIN_PIN)))
+    if (
+      !isAuthorized(request) &&
+      (typeof body["pin"] !== "string" || !tokensMatch(body["pin"], HOST_ADMIN_PIN))
+    )
       return failure("Wrong PIN", 401);
     return runEpisodePoll((store) => store.hostResults(body["slug"]), body["slug"], {
       readOnly: false,
@@ -388,8 +456,7 @@ async function runPost(request: Request): Promise<Response> {
     }
     const slug = body["slug"];
     const optionId = body["optionId"];
-    if (!slugIsValid(slug) || typeof optionId !== "string")
-      return failure("Select a valid answer.");
+    if (!slugIsValid(slug)) return failure("Select a valid answer.");
     const secret = getVoterSecret();
     const participantHash = createHmac("sha256", secret).update(voter.value).digest("hex");
     const db = await getPollsClient();
@@ -402,6 +469,28 @@ async function runPost(request: Request): Promise<Response> {
     if (pollError) throw pollError;
     if (!poll) return failure("This poll is closed.", 409);
     const options = parseOptions(poll.options);
+    if (poll.allow_multiple) {
+      const optionIds = options ? parseChoiceIds(body["optionIds"], options) : null;
+      if (!optionIds) return failure("Select one or more unique valid answers.");
+      if (voter.cookie)
+        return failure("Your browser session was not ready. Please cast your vote again.", 403, {
+          "Set-Cookie": voter.cookie,
+        });
+      const { error } = await db.from("poll_votes").insert({
+        poll_id: poll.id,
+        participant_hash: participantHash,
+        option_id: null,
+        option_ids: optionIds,
+      });
+      if (error?.code === "23514" && error.message === "poll_multiple_closed")
+        return failure("This poll is closed.", 409);
+      if (error && error.code !== "23505") throw error;
+      return json({
+        ...(await pollView(poll, false, participantHash)),
+        ...(error ? { alreadyVoted: true } : { voted: true }),
+      });
+    }
+    if (typeof optionId !== "string") return failure("Select a valid answer.");
     if (!options?.some((option) => option.id === optionId))
       return failure("Select a valid answer.");
     if (poll.status === "open") return castOpenVote(request, poll, voter, optionId);
@@ -504,6 +593,7 @@ async function runPost(request: Request): Promise<Response> {
         title: body["title"].trim(),
         question: body["question"].trim(),
         options: jsonOptions(options),
+        ...pollSettings(body, options, poll),
         updated_at: new Date().toISOString(),
       };
       const { data, error } = await db
@@ -538,6 +628,22 @@ export const Route = createFileRoute("/api/polls")({
           return await runGet(request);
         } catch (error) {
           console.error("Poll read failed", error);
+          if (
+            error instanceof Error &&
+            (error.message.startsWith("Missing Supabase environment variable") ||
+              error.message.includes("deployment's server-side Supabase connection"))
+          )
+            return failure(
+              "Live polls need the deployment's server-side Supabase connection. Public client credentials cannot manage votes.",
+              503,
+            );
+          if (
+            error &&
+            typeof error === "object" &&
+            "code" in error &&
+            ["PGRST202", "PGRST205", "42P01", "42883"].includes(String(error.code))
+          )
+            return failure("The live-poll database migration has not been applied.", 503);
           return failure(
             "Live polls are not available right now. Check the server configuration.",
             503,

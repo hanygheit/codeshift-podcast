@@ -1,10 +1,5 @@
 import type { BriefPage } from "./executive-briefs";
-
-const pollOptions = [
-  { title: "A — Approve", body: "The tests are green and the agent says it's ready." },
-  { title: "B — Request changes", body: "Something is missing, even if the tests pass." },
-  { title: "C — Ask one question first", body: "I need one answer before I decide." },
-];
+import { BUG_CLOSING, BUG_OPTIONS, BUG_SUBTITLE } from "./ep005-bug-challenge";
 
 export const EP005_BRIEF: BriefPage[] = [
   {
@@ -38,13 +33,13 @@ export const EP005_BRIEF: BriefPage[] = [
     ],
   },
   {
-    id: "poll-green-pr",
-    title: "Your Call: Would You Approve It?",
+    id: "poll-spot-the-bugs",
+    title: "🐞 Spot the Bugs",
     section: "PART 1 · LIVE POLL",
     layout: "canvas",
-    subtitle:
-      "An AI agent wrote the endpoint and every test passes. What do you do with the pull request?",
-    entries: pollOptions,
+    subtitle: BUG_SUBTITLE,
+    takeaway: "We'll come back to this code at the end. Don't forget your answer.",
+    entries: BUG_OPTIONS.map((option) => ({ title: option.label, body: "" })),
   },
   {
     id: "trust-boundaries",
@@ -262,6 +257,15 @@ export const EP005_BRIEF: BriefPage[] = [
     ],
   },
   {
+    id: "poll-spot-the-bugs-final",
+    title: "🐞 Spot the Bugs",
+    section: "PART 5 · SPOT THE BUGS · ROUND 2",
+    layout: "canvas",
+    subtitle: BUG_SUBTITLE,
+    takeaway: BUG_CLOSING,
+    entries: BUG_OPTIONS.map((option) => ({ title: option.label, body: "" })),
+  },
+  {
     id: "brief-then-review",
     title: "Brief It, Then Review It",
     section: "PART 6 · AI WROTE IT: BRIEF IT, THEN REVIEW IT",
@@ -331,15 +335,6 @@ export const EP005_BRIEF: BriefPage[] = [
         body: "A creative agent may phrase a command the patterns miss; the platform layer exists for that.",
       },
     ],
-  },
-  {
-    id: "poll-green-pr-revote",
-    title: "One Hour Later: Would You Approve It Now?",
-    section: "PART 8 · RE-VOTE · LIVE POLL",
-    layout: "canvas",
-    subtitle:
-      "Same pull request, one hour later. The AI wrote it and every test passes. What do you do now?",
-    entries: pollOptions,
   },
   {
     id: "checklist",

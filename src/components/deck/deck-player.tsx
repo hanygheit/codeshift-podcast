@@ -17,6 +17,8 @@ import { boundedSlide, slideIndex } from "@/lib/deck-model";
 import { buildDeck, SlideFrame } from "./deck-slides";
 import { DownloadPdfButton } from "./download-pdf";
 import { LivePollResults } from "./live-poll-results";
+import { SpotTheBugsResults } from "./spot-the-bugs-results";
+import { SpotTheBugsReadingAnswers, SpotTheBugsReadingCode } from "./spot-the-bugs-reading";
 import { Button } from "@/components/ui/button";
 
 export function Scaled({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -57,7 +59,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target;
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") {
         setContents(false);
         setFallback(false);
@@ -226,7 +228,12 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
-            {livePoll && <LivePollResults key={slide.id} {...livePoll} />}
+            {livePoll &&
+              (livePoll.challenge === "spot-the-bugs" ? (
+                <SpotTheBugsResults key={slide.id} {...livePoll} />
+              ) : (
+                <LivePollResults key={slide.id} {...livePoll} />
+              ))}
           </Scaled>
         </div>
         <article
@@ -243,6 +250,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           {slide.subtitle && (
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{slide.subtitle}</p>
           )}
+          {livePoll?.challenge === "spot-the-bugs" && <SpotTheBugsReadingCode />}
           {slide.objective && (
             <div className="mt-5 border-l-2 border-teal pl-4">
               <h2 className="text-lg font-semibold">Learning objective</h2>
@@ -285,6 +293,9 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 Host results ↗
               </a>
             </div>
+          )}
+          {livePoll?.challenge === "spot-the-bugs" && livePoll.compareWith && (
+            <SpotTheBugsReadingAnswers />
           )}
           {slide.takeaway && (
             <p className="mt-6 border-l-2 border-teal pl-4 font-semibold text-teal">

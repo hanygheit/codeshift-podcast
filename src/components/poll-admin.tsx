@@ -1,32 +1,31 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
+import type { PollData } from "@/components/poll-view";
 
 type Option = { id: string; label: string; description: string };
 type Result = { optionId: string; count: number; percent: number };
-type Poll = {
-  id: string;
-  slug: string;
-  episodeNumber: number | null;
-  title: string;
-  question: string;
-  options: Option[];
-  status: "draft" | "live" | "open" | "closed";
-  resultsRevealed: boolean;
-};
+type Poll = PollData;
 type PollSummary = { poll: Poll; total: number; results?: Result[] };
 type PollListResponse = { polls?: PollSummary[]; error?: string };
 
-function optionsToText(options: Option[]) {
-  return options.map((option) => `${option.label} | ${option.description}`).join("\n");
+function optionsToText(options: Option[], allowMultiple = false) {
+  return options
+    .map(
+      (option) =>
+        `${allowMultiple ? `${option.id} | ` : ""}${option.label} | ${option.description}`,
+    )
+    .join("\n");
 }
 
-function textToOptions(value: string): Option[] {
+function textToOptions(value: string, allowMultiple = false): Option[] {
   return value
     .split("\n")
     .map((line, index) => {
-      const [label, ...description] = line.split("|");
+      const parts = line.split("|");
+      const id = allowMultiple ? (parts.shift() ?? "").trim() : String.fromCharCode(97 + index);
+      const [label, ...description] = parts;
       return {
-        id: String.fromCharCode(97 + index),
+        id,
         label: (label ?? "").trim(),
         description: description.join("|").trim(),
       };
@@ -45,6 +44,9 @@ export function PollAdmin() {
   const [question, setQuestion] = useState("");
   const [episodeNumber, setEpisodeNumber] = useState("");
   const [optionsText, setOptionsText] = useState("");
+  const [allowMultiple, setAllowMultiple] = useState(false);
+  const [correctOptionIds, setCorrectOptionIds] = useState<string[]>([]);
+  const [multipleEdited, setMultipleEdited] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -78,7 +80,10 @@ export function PollAdmin() {
     setSlug(poll?.slug ?? "");
     setQuestion(poll?.question ?? "");
     setEpisodeNumber(poll?.episodeNumber ? String(poll.episodeNumber) : "");
-    setOptionsText(poll ? optionsToText(poll.options) : "");
+    setOptionsText(poll ? optionsToText(poll.options, poll.allowMultiple) : "");
+    setAllowMultiple(!!poll?.allowMultiple);
+    setCorrectOptionIds(poll?.correctOptionIds ?? []);
+    setMultipleEdited(false);
   }
 
   async function send(body: Record<string, unknown>) {
@@ -113,15 +118,23 @@ export function PollAdmin() {
     setBusy(true);
     setMessage("");
     try {
-      const options = textToOptions(optionsText);
+      const options = textToOptions(optionsText, allowMultiple);
+      if (correctOptionIds.some((id) => !options.some((option) => option.id === id)))
+        throw new Error("A correct answer no longer matches a choice. Update the correct answers.");
       const payload = {
         operation: selected ? "update" : "create",
-        slug: selected ? undefined : slug,
+        slug: selected ? selected.slug : slug,
         newSlug: selected ? slug : undefined,
         title,
         question,
         episodeNumber: episodeNumber ? Number(episodeNumber) : null,
         options,
+        ...(allowMultiple ||
+        multipleEdited ||
+        selected?.allowMultiple !== undefined ||
+        selected?.correctOptionIds !== undefined
+          ? { allowMultiple, correctOptionIds }
+          : {}),
       };
       const result = await send(selected ? payload : { ...payload, slug });
       if (result.poll) fillEditor(result.poll);
@@ -138,7 +151,14 @@ export function PollAdmin() {
     setMessage("");
     try {
       if (operation === "duplicate") {
-        const result = await send({ operation, slug: poll.slug });
+        const result = await send({
+          operation,
+          slug: poll.slug,
+          ...(poll.allowMultiple !== undefined ? { allowMultiple: poll.allowMultiple } : {}),
+          ...(poll.correctOptionIds !== undefined
+            ? { correctOptionIds: poll.correctOptionIds }
+            : {}),
+        });
         if (result.poll) fillEditor(result.poll);
         setMessage("A reusable draft has been created.");
       } else {
@@ -251,7 +271,14 @@ export function PollAdmin() {
                       )}
                     </div>
                     <span>
-                      {total} {total === 1 ? "vote" : "votes"}
+                      {total}{" "}
+                      {poll.allowMultiple
+                        ? total === 1
+                          ? "voter"
+                          : "voters"
+                        : total === 1
+                          ? "vote"
+                          : "votes"}
                     </span>
                   </div>
                   <h2>{poll.title}</h2>
@@ -357,15 +384,82 @@ export function PollAdmin() {
               />
             </label>
             <label className="poll-admin-label">
-              Answer choices <span>One per line: label | explanation</span>
+              <span>
+                <input
+                  type="checkbox"
+                  checked={allowMultiple}
+                  disabled={busy || (!!selected && selectedVoteCount > 0)}
+                  onChange={(event) => {
+                    const multiple = event.target.checked;
+                    setOptionsText(
+                      optionsToText(textToOptions(optionsText, allowMultiple), multiple),
+                    );
+                    setAllowMultiple(multiple);
+                    setMultipleEdited(true);
+                  }}
+                />{" "}
+                Allow multiple answers
+              </span>
+            </label>
+            <label className="poll-admin-label">
+              Answer choices{" "}
+              <span>
+                One per line: {allowMultiple ? "id | label | explanation" : "label | explanation"}
+              </span>
               <textarea
                 value={optionsText}
                 onChange={(event) => setOptionsText(event.target.value)}
                 required
                 rows={7}
-                placeholder={"Suggest code only | I implement the changes myself."}
+                placeholder={
+                  allowMultiple
+                    ? "a | Line A | Inspect this line."
+                    : "Suggest code only | I implement the changes myself."
+                }
               />
             </label>
+            {(allowMultiple || correctOptionIds.length > 0) && (
+              <fieldset disabled={busy || (!!selected && selectedVoteCount > 0)}>
+                <legend>Correct answers (shown to voters only after reveal)</legend>
+                {textToOptions(optionsText, allowMultiple).map((option, index) => (
+                  <label className="poll-admin-label" key={`${option.id}-${index}`}>
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={correctOptionIds.includes(option.id)}
+                        onChange={() =>
+                          setCorrectOptionIds((ids) =>
+                            ids.includes(option.id)
+                              ? ids.filter((id) => id !== option.id)
+                              : [...ids, option.id],
+                          )
+                        }
+                      />{" "}
+                      {option.label}
+                    </span>
+                  </label>
+                ))}
+                {correctOptionIds
+                  .filter(
+                    (id) =>
+                      !textToOptions(optionsText, allowMultiple).some((option) => option.id === id),
+                  )
+                  .map((id) => (
+                    <label className="poll-admin-label" key={id}>
+                      <span>
+                        <input
+                          type="checkbox"
+                          checked
+                          onChange={() =>
+                            setCorrectOptionIds((ids) => ids.filter((optionId) => optionId !== id))
+                          }
+                        />{" "}
+                        Missing choice: {id}
+                      </span>
+                    </label>
+                  ))}
+              </fieldset>
+            )}
             <button
               className="poll-submit"
               type="submit"

@@ -59,8 +59,12 @@ export const EP005: Episode = {
   },
   resourceSlideTitles: ["Official Security References", "Incidents & Further Reading"],
   livePolls: {
-    "poll-green-pr": { slug: "ep005-green-pr" },
-    "poll-green-pr-revote": { slug: "ep005-green-pr-revote", compareWith: "ep005-green-pr" },
+    "poll-spot-the-bugs": { slug: "ep005-spot-the-bugs", challenge: "spot-the-bugs" },
+    "poll-spot-the-bugs-final": {
+      slug: "ep005-spot-the-bugs-final",
+      compareWith: "ep005-spot-the-bugs",
+      challenge: "spot-the-bugs",
+    },
   },
   brief: {
     summaryHeadline: "The engineer still owns the security decision.",
