@@ -53,12 +53,14 @@ export interface BriefResource {
   access: "Free" | "Free tier" | "Subscription";
   /** Curriculum reference label, e.g. the WorxForge R1–R14 mapping. */
   ref?: string;
+  /** Show a distinct resource that intentionally shares another resource's URL. */
+  showDuplicateUrl?: boolean;
 }
 
 export interface EpisodeBrief {
   summaryHeadline: string;
   summary: string[];
-  lessons: { title: string; body: string }[];
+  lessons: { title: string; body: string; link?: { label: string; url: string } }[];
   /** Learning-package map (EP002 playbook). */
   packages?: { id: string; name: string; topics: string; outcome: string }[];
   packagesNote?: string;

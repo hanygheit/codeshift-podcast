@@ -4,6 +4,7 @@ import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/su
 import type { EpisodePollReply, EpisodePollStore } from "@/lib/episode-poll-store.server";
 import { clientNetworkHash } from "@/lib/poll-network";
 import { calculatePollResults } from "@/lib/poll-results";
+import { HOST_ADMIN_PIN } from "@/lib/host-pin.server";
 
 type Poll = Tables<"polls">;
 type PollOption = { id: string; label: string; description: string };
@@ -106,8 +107,7 @@ function issueVoterCookie(request: Request): { value: string; cookie?: string } 
 }
 
 function isAuthorized(request: Request): boolean {
-  const secret = process.env["POLL_ADMIN_TOKEN"];
-  if (!secret || secret.length < 32) return false;
+  const secret = HOST_ADMIN_PIN;
   const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (tokensMatch(supplied, secret)) return true;
   const cookie = request.headers
@@ -131,8 +131,8 @@ function tokensMatch(supplied: string, expected: string): boolean {
 }
 
 function adminCookie(token: string): string | null {
-  const secret = process.env["POLL_ADMIN_TOKEN"];
-  if (!secret || secret.length < 32 || !tokensMatch(token, secret)) return null;
+  const secret = HOST_ADMIN_PIN;
+  if (!tokensMatch(token, secret)) return null;
   const expires = String(Date.now() + adminCookieAge * 1000);
   const signature = createHmac("sha256", secret).update(expires).digest("hex");
   const secure = process.env["NODE_ENV"] === "production" ? "; Secure" : "";
@@ -352,10 +352,9 @@ async function runPost(request: Request): Promise<Response> {
 
   const operation = body["operation"] as Operation | "episode-vote" | "episode-results";
   if (operation === "episode-results") {
-    // Hosts only: a static PIN (override with POLL_RESULTS_PIN) releases the real counts.
-    const pin = process.env["POLL_RESULTS_PIN"] || "1405";
-    if (typeof body["pin"] !== "string" || !tokensMatch(body["pin"], pin))
-      return failure("That PIN is not correct.", 401);
+    if (!isAuthorized(request) &&
+      (typeof body["pin"] !== "string" || !tokensMatch(body["pin"], HOST_ADMIN_PIN)))
+      return failure("Wrong PIN", 401);
     return runEpisodePoll((store) => store.hostResults(body["slug"]), body["slug"], {
       readOnly: false,
     });
@@ -367,11 +366,12 @@ async function runPost(request: Request): Promise<Response> {
       { readOnly: false },
     );
   if (operation === "admin-login") {
-    if (typeof body["token"] !== "string") return failure("Enter the host access token.", 401);
-    const cookie = adminCookie(body["token"]);
+    const pin = body["pin"] ?? body["token"];
+    if (typeof pin !== "string") return failure("Wrong PIN", 401);
+    const cookie = adminCookie(pin);
     return cookie
       ? json({ authenticated: true }, 200, { "Set-Cookie": cookie })
-      : failure("The host access token is incorrect or not configured.", 401);
+      : failure("Wrong PIN", 401);
   }
   if (operation === "admin-logout") {
     const secure = process.env["NODE_ENV"] === "production" ? "; Secure" : "";

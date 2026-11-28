@@ -487,7 +487,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     groups.forEach((g, i) => {
       const entries = g.items
         .filter((r) => {
-          if (seen.has(r.url)) return false;
+          if (seen.has(r.url) && !r.showDuplicateUrl) return false;
           seen.add(r.url);
           return true;
         })
@@ -510,7 +510,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
   else
     groups.forEach((g) =>
       g.items.forEach((r) => {
-        if (!seen.has(r.url)) {
+        if (!seen.has(r.url) || r.showDuplicateUrl) {
           seen.add(r.url);
           extra.push(entry(r));
         }
