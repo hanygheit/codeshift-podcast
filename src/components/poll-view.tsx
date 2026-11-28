@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
 type PollOption = { id: string; label: string; description: string };
 type PollResult = { optionId: string; count: number; percent: number };
-type PollData = {
+export type PollData = {
   id: string;
   slug: string;
   episodeNumber: number | null;
@@ -12,18 +12,27 @@ type PollData = {
   options: PollOption[];
   status: "draft" | "live" | "open" | "closed";
   resultsRevealed: boolean;
+  allowMultiple?: boolean;
+  correctOptionIds?: string[];
 };
 export type PollResponse = {
   poll: PollData | null;
   total?: number;
   results?: PollResult[];
   myVote?: string;
+  myVotes?: string[];
+  hostAuthorized?: boolean;
+  exactCorrectPercent?: number | undefined;
+  alreadyVoted?: boolean;
   error?: string;
 };
 
 export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?: boolean }) {
   const [data, setData] = useState<PollResponse | null>(null);
   const [selected, setSelected] = useState("");
+  const [selectedVotes, setSelectedVotes] = useState<string[]>([]);
+  const currentSlug = useRef<string | null>(null);
+  const lockedVotes = useRef<{ slug: string; votes: string[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -35,6 +44,23 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
       const response = await fetch(`/api/polls${params.size ? `?${params}` : ""}`);
       const result = (await response.json()) as PollResponse;
       if (!response.ok) throw new Error(result.error ?? "Live poll is not available.");
+      if (currentSlug.current !== (result.poll?.slug ?? null)) {
+        setSelected("");
+        setSelectedVotes([]);
+        currentSlug.current = result.poll?.slug ?? null;
+      }
+      if (result.poll?.allowMultiple) {
+        const votes = result.myVotes?.length
+          ? result.myVotes
+          : lockedVotes.current?.slug === result.poll.slug
+            ? lockedVotes.current.votes
+            : undefined;
+        if (votes) {
+          result.myVotes = votes;
+          lockedVotes.current = { slug: result.poll.slug, votes };
+          setSelectedVotes(votes);
+        }
+      }
       setData(result);
       setError("");
       if (result.myVote) setSelected(result.myVote);
@@ -52,17 +78,32 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
   }, [refresh]);
 
   async function submitVote() {
-    if (!data?.poll || !selected || submitting) return;
+    if (
+      !data?.poll ||
+      submitting ||
+      (data.poll.allowMultiple ? !selectedVotes.length || !!data.myVotes?.length : !selected)
+    )
+      return;
     setSubmitting(true);
     setError("");
     try {
       const response = await fetch("/api/polls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ operation: "vote", slug: data.poll.slug, optionId: selected }),
+        body: JSON.stringify({
+          operation: "vote",
+          slug: data.poll.slug,
+          ...(data.poll.allowMultiple ? { optionIds: selectedVotes } : { optionId: selected }),
+        }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as Partial<PollResponse>;
       if (!response.ok) throw new Error(result.error ?? "Your vote could not be submitted.");
+      if (data.poll.allowMultiple) {
+        const votes = result.myVotes?.length ? result.myVotes : selectedVotes;
+        lockedVotes.current = { slug: data.poll.slug, votes };
+        setSelectedVotes(votes);
+        setData({ ...data, ...result, poll: result.poll ?? data.poll, myVotes: votes });
+      }
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your vote could not be submitted.");
@@ -75,7 +116,8 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
   // "open" polls (embedded on an episode page) accept votes outside the live session and show
   // results to a participant once the API returns them, i.e. after they have voted; votes are final.
   const accepting = poll?.status === "live" || poll?.status === "open";
-  const finalVote = poll?.status === "open" && !!data?.myVote;
+  const multi = !!poll?.allowMultiple;
+  const finalVote = multi ? !!data?.myVotes?.length : poll?.status === "open" && !!data?.myVote;
   const resultsVisible =
     !!poll &&
     (hostMode || poll.resultsRevealed || (poll.status === "open" && Array.isArray(data?.results)));
@@ -134,18 +176,29 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
               }}
             >
               <fieldset className="poll-options" disabled={submitting || finalVote}>
-                <legend className="sr-only">Choose one answer</legend>
+                <legend className="sr-only">
+                  {multi ? "Choose all answers that apply" : "Choose one answer"}
+                </legend>
                 {poll.options.map((option) => (
                   <label
-                    className={`poll-option ${selected === option.id ? "selected" : ""}`}
+                    className={`poll-option ${(multi ? selectedVotes.includes(option.id) : selected === option.id) ? "selected" : ""}`}
                     key={option.id}
                   >
                     <input
-                      type="radio"
+                      type={multi ? "checkbox" : "radio"}
                       name="poll-option"
                       value={option.id}
-                      checked={selected === option.id}
-                      onChange={() => setSelected(option.id)}
+                      checked={multi ? selectedVotes.includes(option.id) : selected === option.id}
+                      onChange={() => {
+                        if (submitting || finalVote) return;
+                        if (multi)
+                          setSelectedVotes((votes) =>
+                            votes.includes(option.id)
+                              ? votes.filter((id) => id !== option.id)
+                              : [...votes, option.id],
+                          );
+                        else setSelected(option.id);
+                      }}
                     />
                     <span className="poll-option-copy">
                       <strong>{option.label}</strong>
@@ -159,7 +212,12 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
                   </label>
                 ))}
               </fieldset>
-              {data?.myVote && !resultsVisible && (
+              {multi && finalVote && (
+                <p className="poll-thanks" role="status">
+                  ✅ Locked in! Watch the screen
+                </p>
+              )}
+              {!multi && data?.myVote && !resultsVisible && (
                 <p className="poll-thanks" role="status">
                   Thanks — your vote is in. You can change it while the poll is live.
                 </p>
@@ -170,11 +228,22 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
                   resultMap={resultMap}
                   leader={leader}
                   total={data?.total ?? 0}
+                  exactCorrectPercent={data?.exactCorrectPercent}
                 />
               )}
               {!finalVote && (
-                <button type="submit" className="poll-submit" disabled={!selected || submitting}>
-                  {submitting ? "Submitting…" : data?.myVote ? "Update my vote" : "Vote"}
+                <button
+                  type="submit"
+                  className="poll-submit"
+                  disabled={(multi ? !selectedVotes.length : !selected) || submitting}
+                >
+                  {submitting
+                    ? "Submitting…"
+                    : multi
+                      ? "Submit my answers"
+                      : data?.myVote
+                        ? "Update my vote"
+                        : "Vote"}
                 </button>
               )}
             </form>
@@ -184,6 +253,7 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
               resultMap={resultMap}
               leader={leader}
               total={data?.total ?? 0}
+              exactCorrectPercent={data?.exactCorrectPercent}
             />
           ) : (
             <>
@@ -196,6 +266,7 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
                   resultMap={resultMap}
                   leader={leader}
                   total={data?.total ?? 0}
+                  exactCorrectPercent={data?.exactCorrectPercent}
                 />
               )}
             </>
@@ -205,9 +276,10 @@ export function PollView({ slug, hostMode = false }: { slug?: string; hostMode?:
               {error}
             </p>
           )}
-          {!hostMode && accepting && !resultsVisible && !data?.myVote && (
+          {!hostMode && accepting && !resultsVisible && !data?.myVote && !data?.myVotes?.length && (
             <p className="poll-privacy">
-              One anonymous answer per browser. No name or account required.
+              {multi ? "One anonymous submission" : "One anonymous answer"} per browser. No name or
+              account required.
             </p>
           )}
           {hostMode && (
@@ -237,20 +309,26 @@ function PollResults({
   resultMap,
   leader,
   total,
+  exactCorrectPercent,
 }: {
   poll: PollData;
   resultMap: Map<string, PollResult>;
   leader: PollResult | null;
   total: number;
+  exactCorrectPercent?: number | undefined;
 }) {
   return (
     <section className="poll-results" aria-label="Poll results">
       <div className="poll-results-heading">
         <h3>Live results</h3>
         <strong>
-          {total} {total === 1 ? "vote" : "votes"}
+          {total}{" "}
+          {poll.allowMultiple ? (total === 1 ? "voter" : "voters") : total === 1 ? "vote" : "votes"}
         </strong>
       </div>
+      {poll.allowMultiple && poll.resultsRevealed && exactCorrectPercent !== undefined && (
+        <p>{exactCorrectPercent}% selected exactly the correct answers</p>
+      )}
       {poll.options.map((option) => {
         const result = resultMap.get(option.id);
         const percent = result?.percent ?? 0;
@@ -261,6 +339,9 @@ function PollResults({
               <span>
                 {option.label}
                 {isLeader && <b> LEADING</b>}
+                {poll.resultsRevealed && poll.correctOptionIds?.includes(option.id) && (
+                  <b> CORRECT</b>
+                )}
               </span>
               <strong>
                 {percent}% <small>({result?.count ?? 0})</small>

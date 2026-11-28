@@ -108,7 +108,12 @@ export interface Episode {
   };
   resourceSlideTitles?: [string, string];
   /** Live poll slides: brief page id → poll record in the `polls` table. */
-  livePolls?: Record<string, { slug: string; highlight?: number; compareWith?: string }>;
+  livePolls?: Record<string, {
+    slug: string;
+    highlight?: number;
+    compareWith?: string;
+    challenge?: "spot-the-bugs";
+  }>;
   /** When set, the episode presents a single scrollable executive brief instead of a slide deck. */
   brief?: EpisodeBrief;
 }

@@ -189,7 +189,8 @@ describe("/api/polls episode poll endpoints", () => {
       });
     expect((await results("0000")).status).toBe(401);
     expect((await results(undefined)).status).toBe(401);
-    expect((await results("1405")).status).toBe(200);
+    const { HOST_ADMIN_PIN } = await import("@/lib/host-pin.server");
+    expect((await results(HOST_ADMIN_PIN)).status).toBe(200);
     vi.unstubAllEnvs();
   });
 });

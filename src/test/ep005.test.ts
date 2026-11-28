@@ -16,7 +16,7 @@ describe("EP005", () => {
       "cover",
       "journey",
       "green-pr",
-      "poll-green-pr",
+      "poll-spot-the-bugs",
       "trust-boundaries",
       "why-ai-raises-stakes",
       "incidents-code",
@@ -26,10 +26,10 @@ describe("EP005", () => {
       "owasp-api-top10",
       "owasp-llm-top10",
       "owasp-which-list",
+      "poll-spot-the-bugs-final",
       "brief-then-review",
       "agent-layers",
       "hooks-demo",
-      "poll-green-pr-revote",
       "checklist",
       "resources-1",
       "references",
@@ -103,7 +103,7 @@ describe("EP005", () => {
           ),
         )
         .map((item) => item.id),
-    ).toEqual(["poll-green-pr", "poll-green-pr-revote"]);
+    ).toEqual(["poll-spot-the-bugs", "poll-spot-the-bugs-final"]);
   });
 
   it("shows all official API and LLM risk names", () => {

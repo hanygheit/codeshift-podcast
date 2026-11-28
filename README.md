@@ -34,6 +34,24 @@ The editorial records currently define these episode pages. Dates are the schedu
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
 
+### EP005 live challenge: Spot the Bugs
+
+Apply `20261128164000_ep005_spot_the_bugs.sql` before the show. It adds multi-select voting and
+seeds both rounds as drafts; the previous EP005 polls are closed, with their votes retained.
+Sign in at `/admin/polls` in the presenting browser, then open `/episodes/ep005/slides`.
+
+1. After the cold open, open `ep005-spot-the-bugs`. The audience scans the permanent `/poll` QR,
+   selects all the issues and submits once. Close round 1 before Part 2; do not reveal its answers.
+2. After the OWASP section, open `ep005-spot-the-bugs-final` and show **Live: Round 2**. Faint
+   markers show round 1's final percentages. Close round 2 when voting finishes.
+3. Compare round 2's live bars with round 1's faint markers. Use `/admin/polls` to reveal the
+   answers when ready. Dedicated comparison and animated code-line reveal views are deferred.
+
+Multi-select bars use voters, not total selections, as the denominator, so they can sum above 100%.
+Host controls require the admin cookie. If results disconnect, code and QR remain usable.
+The PDF has static code, options and QR; round 2's phone reading view has a collapsed
+**Spoiler: answers** section. No answers appear on round 1 or the voting page before host reveal.
+
 ## Technology
 
 - **Application:** React 19, TypeScript, TanStack Start and TanStack Router, built with Vite.
@@ -97,13 +115,13 @@ bun run preview
 | `YOUTUBE_PLAYLIST_ID` | Optional | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.” |
 | `YOUTUBE_CHANNEL_ID` | Optional | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source. |
 
-Set these variables in the local environment or deployment provider; do not commit credentials. Apply the migration in `supabase/migrations/` to the connected Supabase project before enabling polls. Poll persistence requires the Supabase variables below. The service-role key and voter secret are server-only. Generate `POLL_VOTE_SECRET` as a high-entropy value of at least 32 characters. Host sign-in and results use the single PIN in `src/lib/host-pin.server.ts`, with no host-auth environment variable. The server exchanges the PIN entered on `/admin/polls` for an HttpOnly, eight-hour cookie. No voter account is required.
+Apply the migration in `supabase/migrations/` to the connected Supabase project before enabling polls. Poll persistence uses the deployment's built-in server-side Supabase connection; public client credentials cannot bypass the polls' RLS. No custom Lovable secret is required: voter signing derives a separate key from that existing server connection, while an already configured `POLL_VOTE_SECRET` is retained for cookie compatibility. Host sign-in and results use the single PIN in `src/lib/host-pin.server.ts`, with no host-auth environment variable. The server exchanges the PIN entered on `/admin/polls` for an HttpOnly, eight-hour cookie. No voter account is required.
 
 | Variable | Requirement | Purpose |
 | --- | --- | --- |
 | `SUPABASE_URL` | Required for polls | Existing Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Required for polls | Server-only database access; never expose as a `VITE_` variable |
-| `POLL_VOTE_SECRET` | Required for anonymous voting | Separate secret used to sign anonymous browser tokens, at least 32 characters |
+| `POLL_VOTE_SECRET` | Optional, legacy compatibility | If already configured with at least 32 characters, preserves existing voter cookies; otherwise derived from the server connection |
 
 The permanent QR in `public/poll-qr.svg` always targets `/poll`. Regenerate the SVG and its presentation matrix with `bun run generate:live-poll-qr` only if that permanent URL changes. The first EP003 poll is seeded as a draft; a host explicitly opens it when ready.
 

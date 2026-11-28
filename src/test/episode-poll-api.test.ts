@@ -5,6 +5,11 @@ type Row = Record<string, unknown> & {
   poll_id?: unknown;
   participant_hash?: unknown;
   option_id?: unknown;
+  option_ids?: unknown;
+  id?: unknown;
+  correct_option_ids?: unknown;
+  options?: unknown;
+  results_revealed?: unknown;
   network_hash?: unknown;
   status?: unknown;
 };
@@ -20,7 +25,7 @@ const db = vi.hoisted(() => {
 
   class Query {
     private filters: ((row: Row) => boolean)[] = [];
-    private write?: { kind: "insert" | "upsert"; row: Row };
+    private write?: { kind: "insert" | "upsert" | "update"; row: Row };
     constructor(private table: "polls" | "poll_votes") {}
     select() {
       return this;
@@ -44,6 +49,10 @@ const db = vi.hoisted(() => {
       this.write = { kind: "upsert", row };
       return this;
     }
+    update(row: Row) {
+      this.write = { kind: "update", row };
+      return this;
+    }
     private rows() {
       return state[this.table].filter((row) => this.filters.every((filter) => filter(row)));
     }
@@ -52,14 +61,28 @@ const db = vi.hoisted(() => {
       return { data: rows[0] ?? null, error: null };
     }
     async single() {
+      if (this.write) {
+        const result = this.run();
+        return { data: (result.data as Row[] | null)?.[0] ?? null, error: result.error };
+      }
       const rows = this.rows();
       return rows[0]
         ? { data: rows[0], error: null }
         : { data: null, error: { code: "PGRST116", message: "not found" } };
     }
-    private run(): { data: unknown; error: DbError | null } {
-      if (!this.write) return { data: this.rows(), error: null };
+    private run(): { data: unknown; error: DbError | null; count?: number } {
+      if (!this.write) return { data: this.rows(), error: null, count: this.rows().length };
       const { kind, row } = this.write;
+      if (kind === "update") {
+        const rows = this.rows();
+        rows.forEach((existing) => Object.assign(existing, row));
+        return { data: rows, error: null };
+      }
+      if (this.table === "polls") {
+        const created = { id: crypto.randomUUID(), ...row };
+        state.polls.push(created);
+        return { data: [created], error: null };
+      }
       const existing = state.poll_votes.find(
         (vote) => vote.poll_id === row.poll_id && vote.participant_hash === row.participant_hash,
       );
@@ -79,9 +102,27 @@ const db = vi.hoisted(() => {
 
   const client = {
     from: (table: "polls" | "poll_votes") => new Query(table),
-    rpc: async (_name: string, args: { p_poll_id: string }) => {
+    rpc: async (name: string, args: { p_poll_id: string }) => {
+      const votes = state.poll_votes.filter((vote) => vote.poll_id === args.p_poll_id);
+      if (name === "poll_multiple_results") {
+        const poll = state.polls.find((poll) => poll.id === args.p_poll_id)!;
+        const correct = poll.correct_option_ids as string[];
+        const exact = votes.filter((vote) => {
+          const selected = vote.option_ids as string[];
+          return selected.length === correct.length && correct.every((id) => selected.includes(id));
+        }).length;
+        return {
+          data: (poll.options as { id: string }[]).map(({ id }) => ({
+            option_id: id,
+            vote_count: votes.filter((vote) => (vote.option_ids as string[]).includes(id)).length,
+            voter_count: votes.length,
+            exact_correct_count: exact,
+          })),
+          error: null,
+        };
+      }
       const counts = new Map<string, number>();
-      for (const vote of state.poll_votes.filter((vote) => vote.poll_id === args.p_poll_id))
+      for (const vote of votes)
         counts.set(String(vote.option_id), (counts.get(String(vote.option_id)) ?? 0) + 1);
       return {
         data: [...counts].map(([option_id, vote_count]) => ({ option_id, vote_count })),
@@ -175,6 +216,24 @@ beforeEach(() => {
 });
 
 describe("always-open episode poll API", () => {
+  it("uses the existing server connection for voter signing without a custom poll secret", async () => {
+    vi.stubEnv("POLL_VOTE_SECRET", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-built-in-server-connection-key");
+    const response = await get(`slug=${OPEN_SLUG}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+    vi.unstubAllEnvs();
+  });
+
+  it("reports a missing server connection instead of pretending public credentials can vote", async () => {
+    vi.stubEnv("POLL_VOTE_SECRET", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    const response = await get(`slug=${OPEN_SLUG}`);
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("server-side Supabase connection");
+    vi.unstubAllEnvs();
+  });
+
   it("hides community results until the visitor has voted", async () => {
     const response = await get(`slug=${OPEN_SLUG}`);
     const body = await response.json();
@@ -294,5 +353,303 @@ describe("host-controlled live poll API (unchanged)", () => {
   it("serves only the live poll on /poll, never the open episode poll", async () => {
     const body = await (await get("")).json();
     expect(body.poll.slug).toBe("ep003-agent-autonomy");
+  });
+});
+
+const MULTI_SLUG = "ep005-spot-the-bugs";
+const multiOptions = ["a", "b", "c", "d", "e", "f"].map((id) => ({
+  id,
+  label: id.toUpperCase(),
+  description: "",
+}));
+const { HOST_ADMIN_PIN: HOST_TOKEN } = await import("@/lib/host-pin.server");
+
+function post(body: Record<string, unknown>, cookie?: string, host = false) {
+  return handlers.POST({
+    request: new Request(`${ORIGIN}/api/polls`, {
+      method: "POST",
+      headers: {
+        origin: ORIGIN,
+        "content-type": "application/json",
+        ...(cookie ? { cookie } : {}),
+        ...(host ? { authorization: `Bearer ${HOST_TOKEN}` } : {}),
+      },
+      body: JSON.stringify(body),
+    }),
+  });
+}
+
+describe("immutable multiple-choice live poll API", () => {
+  beforeEach(() => {
+    vi.stubEnv("POLL_ADMIN_TOKEN", HOST_TOKEN);
+    db.state.polls.push({
+      id: "multi-1",
+      slug: MULTI_SLUG,
+      episode_number: 5,
+      title: "Round 1: Spot the Bugs",
+      question: "Select ALL",
+      options: multiOptions,
+      status: "live",
+      results_revealed: false,
+      allow_multiple: true,
+      correct_option_ids: ["b", "c", "d", "e"],
+    });
+  });
+
+  it("accepts an atomic array, restores it, and never leaks answers in GET or POST", async () => {
+    const cookie = await visitor();
+    const response = await post(
+      { operation: "vote", slug: MULTI_SLUG, optionIds: ["b", "c", "d", "e"] },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    for (const body of [
+      await response.json(),
+      await (await get(`slug=${MULTI_SLUG}`, cookie)).json(),
+    ]) {
+      expect(body).toMatchObject({ poll: { allowMultiple: true }, myVotes: ["b", "c", "d", "e"] });
+      expect(body.poll).not.toHaveProperty("correctOptionIds");
+      expect(body.poll).not.toHaveProperty("correct_option_ids");
+      expect(body).not.toHaveProperty("exactCorrectPercent");
+      expect(body).not.toHaveProperty("hostAuthorized");
+      expect(body).not.toHaveProperty("results");
+      expect(body).not.toHaveProperty("total");
+    }
+    expect(db.state.poll_votes.filter((vote) => vote.poll_id === "multi-1")).toEqual([
+      expect.objectContaining({ option_id: null, option_ids: ["b", "c", "d", "e"] }),
+    ]);
+  });
+
+  it.each([null, "b", 42, [], ["b", "b"], ["b", "z"], [1], {}])(
+    "rejects malformed selection %j without inserting a vote",
+    async (optionIds) => {
+      const cookie = await visitor();
+      const response = await post({ operation: "vote", slug: MULTI_SLUG, optionIds }, cookie);
+      expect(response.status).toBe(400);
+      expect(db.state.poll_votes.filter((vote) => vote.poll_id === "multi-1")).toHaveLength(0);
+    },
+  );
+
+  it("requires an initialized signed device identity and rejects legacy single bodies", async () => {
+    const body = { operation: "vote", slug: MULTI_SLUG, optionIds: ["b"] };
+    expect((await post(body)).status).toBe(403);
+    expect((await post(body, "codeshift_poll_voter=forged.0000")).status).toBe(403);
+    const cookie = await visitor();
+    expect(
+      (await post({ operation: "vote", slug: MULTI_SLUG, optionId: "b" }, cookie)).status,
+    ).toBe(400);
+  });
+
+  it("returns 409 when the host closes the multiple poll between the read and insert", async () => {
+    const cookie = await visitor();
+    db.state.insertError = { code: "23514", message: "poll_multiple_closed" };
+    const response = await post(
+      { operation: "vote", slug: MULTI_SLUG, optionIds: ["b", "c"] },
+      cookie,
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "This poll is closed." });
+    expect(db.state.poll_votes.filter((vote) => vote.poll_id === "multi-1")).toHaveLength(0);
+  });
+
+  it("preserves the first submission across concurrent and repeated requests", async () => {
+    const cookie = await visitor();
+    const responses = await Promise.all([
+      post({ operation: "vote", slug: MULTI_SLUG, optionIds: ["b", "c"] }, cookie),
+      post({ operation: "vote", slug: MULTI_SLUG, optionIds: ["a", "f"] }, cookie),
+    ]);
+    const bodies = await Promise.all(responses.map((response) => response.json()));
+    expect(bodies.filter((body) => body.voted)).toHaveLength(1);
+    expect(bodies.filter((body) => body.alreadyVoted)).toHaveLength(1);
+    expect(bodies.map((body) => body.myVotes)).toEqual([
+      ["b", "c"],
+      ["b", "c"],
+    ]);
+    const retry = await post(
+      { operation: "vote", slug: MULTI_SLUG, optionIds: ["d", "e"] },
+      cookie,
+    );
+    expect(await retry.json()).toMatchObject({ alreadyVoted: true, myVotes: ["b", "c"] });
+    expect(db.state.poll_votes.filter((vote) => vote.poll_id === "multi-1")).toHaveLength(1);
+  });
+
+  it("uses voters as denominator, and exact sets exclude omissions AND decoys", async () => {
+    db.state.poll_votes.push(
+      ...[
+        ["e", "d", "c", "b"],
+        ["a", "b", "c", "d", "e"],
+        ["b", "c", "d", "e", "f"],
+        ["b", "c"],
+      ].map((option_ids, index) => ({
+        poll_id: "multi-1",
+        participant_hash: `multi-${index}`,
+        option_id: null,
+        option_ids,
+      })),
+    );
+    expect((await get(`slug=${MULTI_SLUG}&host=1`)).status).toBe(401);
+    const host = await handlers.GET({
+      request: new Request(`${ORIGIN}/api/polls?slug=${MULTI_SLUG}&host=1`, {
+        headers: { authorization: `Bearer ${HOST_TOKEN}` },
+      }),
+    });
+    const hostBody = await host.json();
+    expect(hostBody).toMatchObject({
+      hostAuthorized: true,
+      total: 4,
+      exactCorrectPercent: 25,
+      poll: { correctOptionIds: ["b", "c", "d", "e"] },
+    });
+    expect(hostBody.results).toEqual([
+      { optionId: "a", count: 1, percent: 25 },
+      { optionId: "b", count: 4, percent: 100 },
+      { optionId: "c", count: 4, percent: 100 },
+      { optionId: "d", count: 3, percent: 75 },
+      { optionId: "e", count: 3, percent: 75 },
+      { optionId: "f", count: 1, percent: 25 },
+    ]);
+    db.state.polls.at(-1)!.results_revealed = true;
+    const publicBody = await (await get(`slug=${MULTI_SLUG}`)).json();
+    expect(publicBody).toMatchObject({ total: 4, exactCorrectPercent: 25 });
+    expect(publicBody.poll.correctOptionIds).toEqual(["b", "c", "d", "e"]);
+    expect(publicBody).not.toHaveProperty("hostAuthorized");
+  });
+
+  it("shows zero-percent options and zero exact correctness with no votes after reveal", async () => {
+    db.state.polls.at(-1)!.results_revealed = true;
+    const body = await (await get(`slug=${MULTI_SLUG}`)).json();
+    expect(body).toMatchObject({ total: 0, exactCorrectPercent: 0 });
+    expect(body.results).toHaveLength(6);
+    expect(body.results.every((result: { percent: number }) => result.percent === 0)).toBe(true);
+  });
+
+  it("does not treat a vote POST with a host token as an authorized host read", async () => {
+    const cookie = await visitor();
+    const body = await (
+      await post(
+        { operation: "vote", slug: MULTI_SLUG, optionIds: ["b", "c", "d", "e"] },
+        cookie,
+        true,
+      )
+    ).json();
+    expect(body.poll).not.toHaveProperty("correctOptionIds");
+    expect(body).not.toHaveProperty("exactCorrectPercent");
+    expect(body).not.toHaveProperty("hostAuthorized");
+
+    db.state.polls.at(-1)!.results_revealed = true;
+    const revealed = await (
+      await post({ operation: "vote", slug: MULTI_SLUG, optionIds: ["a"] }, cookie)
+    ).json();
+    expect(revealed).toMatchObject({
+      alreadyVoted: true,
+      myVotes: ["b", "c", "d", "e"],
+      exactCorrectPercent: 100,
+      total: 1,
+      poll: { correctOptionIds: ["b", "c", "d", "e"] },
+    });
+    expect(revealed).not.toHaveProperty("hostAuthorized");
+  });
+
+  it("defaults new legacy polls to single-choice and preserves omitted settings on update", async () => {
+    const created = await post(
+      {
+        operation: "create",
+        slug: "legacy-copy",
+        title: "Legacy",
+        question: "One answer",
+        options,
+      },
+      undefined,
+      true,
+    );
+    expect((await created.json()).poll).toMatchObject({
+      allow_multiple: false,
+      correct_option_ids: [],
+    });
+    const updated = await post(
+      {
+        operation: "update",
+        slug: MULTI_SLUG,
+        newSlug: MULTI_SLUG,
+        title: "Renamed",
+        question: "Select all",
+        options: multiOptions,
+      },
+      undefined,
+      true,
+    );
+    expect((await updated.json()).poll).toMatchObject({
+      allow_multiple: true,
+      correct_option_ids: ["b", "c", "d", "e"],
+    });
+  });
+
+  it("validates create/update settings and copies them into a hidden draft", async () => {
+    const base = {
+      title: "New round",
+      question: "Select all",
+      options: multiOptions,
+      allowMultiple: true,
+      correctOptionIds: ["b", "c", "d", "e"],
+    };
+    for (const invalid of [
+      { allowMultiple: "true" },
+      { allowMultiple: null },
+      { correctOptionIds: null },
+      { correctOptionIds: ["b", "b"] },
+      { correctOptionIds: ["z"] },
+    ]) {
+      const response = await post(
+        { ...base, ...invalid, operation: "create", slug: "invalid-round" },
+        undefined,
+        true,
+      );
+      expect(response.status).toBe(400);
+    }
+    const created = await post(
+      { ...base, operation: "create", slug: "new-round" },
+      undefined,
+      true,
+    );
+    expect(created.status).toBe(201);
+    expect((await created.json()).poll).toMatchObject({
+      allow_multiple: true,
+      correct_option_ids: ["b", "c", "d", "e"],
+      status: "draft",
+      results_revealed: false,
+    });
+    const duplicate = await post({ operation: "duplicate", slug: MULTI_SLUG }, undefined, true);
+    expect(duplicate.status).toBe(201);
+    expect((await duplicate.json()).poll).toMatchObject({
+      allow_multiple: true,
+      correct_option_ids: ["b", "c", "d", "e"],
+      status: "draft",
+      results_revealed: false,
+    });
+    const invalidUpdate = await post(
+      {
+        ...base,
+        operation: "update",
+        slug: MULTI_SLUG,
+        newSlug: MULTI_SLUG,
+        correctOptionIds: ["z"],
+      },
+      undefined,
+      true,
+    );
+    expect(invalidUpdate.status).toBe(400);
+    const updated = await post(
+      {
+        ...base,
+        operation: "update",
+        slug: MULTI_SLUG,
+        newSlug: MULTI_SLUG,
+        correctOptionIds: ["c"],
+      },
+      undefined,
+      true,
+    );
+    expect(updated.status).toBe(200);
+    expect((await updated.json()).poll.correct_option_ids).toEqual(["c"]);
   });
 });

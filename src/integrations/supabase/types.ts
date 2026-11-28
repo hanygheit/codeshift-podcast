@@ -18,6 +18,8 @@ export type Database = {
           options: Json;
           status: "draft" | "live" | "open" | "closed";
           results_revealed: boolean;
+          allow_multiple: boolean;
+          correct_option_ids: string[];
           created_at: string;
           updated_at: string;
         };
@@ -30,6 +32,8 @@ export type Database = {
           options: Json;
           status?: "draft" | "live" | "open" | "closed";
           results_revealed?: boolean;
+          allow_multiple?: boolean;
+          correct_option_ids?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -42,6 +46,8 @@ export type Database = {
           options?: Json;
           status?: "draft" | "live" | "open" | "closed";
           results_revealed?: boolean;
+          allow_multiple?: boolean;
+          correct_option_ids?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -52,7 +58,8 @@ export type Database = {
           id: string;
           poll_id: string;
           participant_hash: string;
-          option_id: string;
+          option_id: string | null;
+          option_ids: string[] | null;
           network_hash: string | null;
           created_at: string;
           updated_at: string;
@@ -61,7 +68,8 @@ export type Database = {
           id?: string;
           poll_id: string;
           participant_hash: string;
-          option_id: string;
+          option_id?: string | null;
+          option_ids?: string[] | null;
           network_hash?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -70,7 +78,8 @@ export type Database = {
           id?: string;
           poll_id?: string;
           participant_hash?: string;
-          option_id?: string;
+          option_id?: string | null;
+          option_ids?: string[] | null;
           network_hash?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -101,6 +110,15 @@ export type Database = {
       poll_result_counts: {
         Args: { p_poll_id: string };
         Returns: { option_id: string; vote_count: number }[];
+      };
+      poll_multiple_results: {
+        Args: { p_poll_id: string };
+        Returns: {
+          option_id: string;
+          vote_count: number;
+          voter_count: number;
+          exact_correct_count: number;
+        }[];
       };
     };
     Enums: {
