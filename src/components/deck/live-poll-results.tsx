@@ -80,7 +80,7 @@ export function LivePollResults({ slug, compareWith }: { slug: string; compareWi
 
   return (
     <div
-      className="pointer-events-none absolute overflow-hidden bg-card p-[1.7%] text-foreground"
+      className="pointer-events-none absolute overflow-hidden bg-[var(--deck-panel)] p-[1.7%] text-[var(--deck-foreground)]"
       style={{
         left: "42.1875%",
         top: "30.5556%",
@@ -91,24 +91,24 @@ export function LivePollResults({ slug, compareWith }: { slug: string; compareWi
       aria-live="polite"
     >
       <div className="flex items-center justify-between gap-2">
-        <strong className="text-teal">Live results</strong>
+        <strong className="text-[var(--deck-teal)]">Live results</strong>
         {poll && (
           <span>
             {poll.status === "live" && (
-              <span className="mr-1 inline-block h-[0.5em] w-[0.5em] animate-pulse rounded-full bg-teal" />
+              <span className="mr-1 inline-block h-[0.5em] w-[0.5em] animate-pulse rounded-full bg-[var(--deck-teal)]" />
             )}
             {status}
           </span>
         )}
       </div>
-      {reconnecting && <p className="mt-1 text-muted-foreground">Reconnecting…</p>}
+      {reconnecting && <p className="mt-1 text-[var(--deck-muted)]">Reconnecting…</p>}
       {!frame ? (
-        <p className="mt-3 text-muted-foreground">Results appear live during the show</p>
+        <p className="mt-3 text-[var(--deck-muted)]">Results appear live during the show</p>
       ) : !results ? (
-        <p className="mt-3 text-muted-foreground">Results appear when the hosts reveal them</p>
+        <p className="mt-3 text-[var(--deck-muted)]">Results appear when the hosts reveal them</p>
       ) : (
         <>
-          <p className="mt-2 text-muted-foreground">{frame.current.total ?? 0} votes</p>
+          <p className="mt-2 text-[var(--deck-muted)]">{frame.current.total ?? 0} votes</p>
           {poll?.options.map((option) => {
             const result = results.find((item) => item.optionId === option.id);
             const opening = frame.opening?.results?.find((item) => item.optionId === option.id);
@@ -122,20 +122,24 @@ export function LivePollResults({ slug, compareWith }: { slug: string; compareWi
                     {percent}% ({result?.count ?? 0})
                   </span>
                 </div>
-                <div className="relative mt-1 h-[0.55em] bg-muted">
+                <div className="relative mt-1 h-[0.55em] bg-[var(--deck-border)]">
                   <div
-                    className={`h-full transition-[width] duration-500 ${leader > 0 && result?.count === leader ? "bg-teal" : "bg-muted-foreground"}`}
+                    className={`h-full transition-[width] duration-500 ${
+                      leader > 0 && result?.count === leader
+                        ? "bg-[var(--deck-teal)]"
+                        : "bg-[var(--deck-muted)]"
+                    }`}
                     style={{ width: `${percent}%` }}
                   />
                   {previous !== undefined && (
                     <span
-                      className="absolute inset-y-[-0.2em] w-[2px] bg-foreground"
+                      className="absolute inset-y-[-0.2em] w-[2px] bg-[var(--deck-foreground)]"
                       style={{ left: `${previous}%` }}
                     />
                   )}
                 </div>
                 {previous !== undefined && (
-                  <div className="text-muted-foreground">Opening vote: {previous}%</div>
+                  <div className="text-[var(--deck-muted)]">Opening vote: {previous}%</div>
                 )}
               </div>
             );

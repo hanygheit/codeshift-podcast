@@ -3,6 +3,7 @@ import ep002Thumb from "@/assets/ep002.png.asset.json";
 import type { Episode } from "./types";
 import { EP003 } from './ep003';
 import { EP004 } from "./ep004";
+import { EP005 } from "./ep005";
 
 /**
  * Editorial episode records. To add an episode, append a record here —
@@ -10,6 +11,7 @@ import { EP004 } from "./ep004";
  * Notes are editorial summaries, not verbatim transcripts.
  */
 export const EPISODES: Episode[] = [
+  EP005,
   EP004,
   EP003,
   {
