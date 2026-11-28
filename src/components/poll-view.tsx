@@ -13,7 +13,7 @@ type PollData = {
   status: "draft" | "live" | "open" | "closed";
   resultsRevealed: boolean;
 };
-type PollResponse = {
+export type PollResponse = {
   poll: PollData | null;
   total?: number;
   results?: PollResult[];

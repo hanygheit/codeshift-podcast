@@ -6,6 +6,7 @@ import metrics from "./deck-font-metrics.json";
 import logo from "@/assets/codeshift-logo.png.asset.json";
 import { ep003PresentationNodes } from "@/content/ep003-presentation";
 import { ep004PresentationNodes } from "@/content/ep004-presentation";
+import { livePollSlideNodes } from "@/content/live-poll-slide";
 
 export const SLIDE_WIDTH = 1920;
 export const SLIDE_HEIGHT = 1080;
@@ -561,6 +562,16 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     s.nodes = layoutSlide(s, ep, i, slides.length);
     if (ep.id === "ep003") s.nodes = ep003PresentationNodes(s);
     if (ep.id === "ep004") s.nodes = ep004PresentationNodes(s);
+    const poll = ep.livePolls?.[s.id];
+    if (poll)
+      s.nodes = livePollSlideNodes(s, {
+        episodeLabel: `CodeShift / EP${pad(ep.number)}`,
+        slug: poll.slug,
+        ...(poll.highlight !== undefined ? { highlight: poll.highlight } : {}),
+        index: i + 1,
+        total: slides.length,
+        resultsPanel: true,
+      });
   });
   return slides;
 }
