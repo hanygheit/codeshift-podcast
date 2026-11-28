@@ -98,7 +98,7 @@ export function PollAdmin() {
     setBusy(true);
     setMessage("");
     try {
-      await send({ operation: "admin-login", token });
+      await send({ operation: "admin-login", pin: token });
       setToken("");
       await loadPolls();
     } catch (reason) {
@@ -185,9 +185,9 @@ export function PollAdmin() {
         <form className="poll-admin-card poll-login-card" onSubmit={(event) => void login(event)}>
           <span className="poll-eyebrow">POLL MANAGEMENT</span>
           <h1>Host sign in</h1>
-          <p>Enter the host access token configured for this deployment.</p>
+          <p>Enter the host PIN.</p>
           <label className="poll-admin-label">
-            Host access token
+            Host PIN
             <input
               type="password"
               autoComplete="current-password"
