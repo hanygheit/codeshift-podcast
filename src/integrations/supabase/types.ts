@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      episode_poll_state: {
+        Row: {
+          live_ended: boolean
+          poll_key: string
+          revealed: boolean
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          live_ended?: boolean
+          poll_key: string
+          revealed?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          live_ended?: boolean
+          poll_key?: string
+          revealed?: boolean
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      episode_poll_votes: {
+        Row: {
+          created_at: string
+          option_ids: string[]
+          poll_key: string
+          voter_id: string
+        }
+        Insert: {
+          created_at?: string
+          option_ids: string[]
+          poll_key: string
+          voter_id: string
+        }
+        Update: {
+          created_at?: string
+          option_ids?: string[]
+          poll_key?: string
+          voter_id?: string
+        }
+        Relationships: []
+      }
       poll_host_login_attempts: {
         Row: {
           ip_hash: string
@@ -146,6 +191,24 @@ export type Database = {
     Functions: {
       cast_open_poll_vote: {
         Args: { p_option: string; p_slug: string; p_voter: string }
+        Returns: Json
+      }
+      episode_poll_get_state: { Args: { p_poll_key: string }; Returns: Json }
+      episode_poll_host_action: {
+        Args: { p_action: string; p_pin: string; p_poll_key: string }
+        Returns: Json
+      }
+      episode_poll_results: {
+        Args: {
+          p_correct_option_ids: string[]
+          p_pin: string
+          p_poll_key: string
+        }
+        Returns: Json
+      }
+      episode_poll_verify_pin: { Args: { p_pin: string }; Returns: boolean }
+      episode_poll_vote: {
+        Args: { p_option_ids: string[]; p_poll_key: string; p_voter_id: string }
         Returns: Json
       }
       get_open_poll: {
