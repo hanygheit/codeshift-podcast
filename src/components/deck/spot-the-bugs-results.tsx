@@ -266,7 +266,7 @@ export function SpotTheBugsResults({ slug, compareWith }: { slug: string; compar
           )}
           {closed &&
             compareWith &&
-            (["results", "compare", "reveal"] as const).map((mode, index) => (
+            (["reveal"] as const).map((mode) => (
               <button
                 key={mode}
                 className={`${buttonStyle} whitespace-nowrap text-[0.75em]`}
@@ -274,12 +274,7 @@ export function SpotTheBugsResults({ slug, compareWith }: { slug: string; compar
                 aria-pressed={view === mode}
                 onClick={() => void chooseView(mode)}
               >
-                {index + 1} /{" "}
-                {mode === "results"
-                  ? "Results"
-                  : mode === "compare"
-                    ? "⚖️ Before vs After"
-                    : "🔓 Reveal"}
+                🔓 Reveal results
               </button>
             ))}
           {!closed && (

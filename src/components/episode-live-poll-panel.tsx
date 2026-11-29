@@ -333,17 +333,19 @@ export function EpisodeLivePollPanel({
             )}
             {(hostControls || snapshot.ended) && (
               <div className="my-2 flex flex-wrap gap-1">
-                <button className={button} disabled={busy} onClick={() => void choose("results")}>
-                  📊 Show results
-                </button>
-                {poll.compareWith && (
+                {episodeId !== "ep005" && (
+                  <button className={button} disabled={busy} onClick={() => void choose("results")}>
+                    📊 Show results
+                  </button>
+                )}
+                {episodeId !== "ep005" && poll.compareWith && (
                   <button className={button} disabled={busy} onClick={() => void choose("compare")}>
                     ⚖️ Before vs After
                   </button>
                 )}
                 {poll.hasAnswers && (
                   <button className={button} disabled={busy} onClick={() => void choose("reveal")}>
-                    🔓 Reveal answers
+                    {episodeId === "ep005" ? "🔓 Reveal results" : "🔓 Reveal answers"}
                   </button>
                 )}
                 {view !== "question" && (

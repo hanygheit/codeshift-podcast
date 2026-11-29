@@ -90,7 +90,7 @@ it("rejects a wrong host PIN and remembers a correct one", async () => {
 });
 
 it("compares rounds and reveals one answer at a time after the live", async () => {
-  render(<EpisodeLivePollPanel episodeId="ep005" pollId="round-2" />);
+  render(<EpisodeLivePollPanel episodeId="ep004" pollId="round-2" />);
   fireEvent.click(await screen.findByText("⚖️ Before vs After"));
   await screen.findByText(/All correct: 20% → 50%/);
   expect(screen.getByText("20% → 60% ▲ +40%")).toBeTruthy();
@@ -100,6 +100,17 @@ it("compares rounds and reveals one answer at a time after the live", async () =
   expect(screen.queryByText("Explanation A")).toBeNull();
   fireEvent.click(screen.getByText("Reveal next answer"));
   await waitFor(() => expect(screen.getByText("Explanation A")).toBeTruthy());
+  expect(screen.queryByText("Explanation B")).toBeNull();
+});
+
+it("reveals EP005 answers one at a time through the reveal results control", async () => {
+  render(<EpisodeLivePollPanel episodeId="ep005" pollId="round-2" />);
+  fireEvent.click(await screen.findByText("🔓 Reveal results"));
+  await screen.findByText("Reveal next answer");
+  expect(api.read).toHaveBeenCalledWith("ep005", "round-2", "answers", "");
+  expect(screen.queryByText("Explanation A")).toBeNull();
+  fireEvent.click(screen.getByText("Reveal next answer"));
+  await screen.findByText("Explanation A");
   expect(screen.queryByText("Explanation B")).toBeNull();
 });
 
