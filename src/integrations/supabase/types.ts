@@ -144,26 +144,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      episode_poll_get_state: {
-        Args: { p_poll_key: string }
-        Returns: Json
-      }
-      episode_poll_host_action: {
-        Args: { p_poll_key: string; p_action: string; p_pin: string }
-        Returns: Json
-      }
-      episode_poll_vote: {
-        Args: { p_poll_key: string; p_voter_id: string; p_option_ids: string[] }
-        Returns: Json
-      }
-      episode_poll_results: {
-        Args: { p_poll_key: string; p_correct_option_ids: string[]; p_pin: string }
-        Returns: Json
-      }
-      episode_poll_verify_pin: {
-        Args: { p_pin: string }
-        Returns: boolean
-      }
       cast_open_poll_vote: {
         Args: { p_option: string; p_slug: string; p_voter: string }
         Returns: Json
