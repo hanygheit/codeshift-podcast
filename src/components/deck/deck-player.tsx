@@ -181,6 +181,12 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             <span className="hidden lg:inline">Resources</span>
           </Button>
         )}
+        <span
+          className="hidden min-w-0 max-w-[18rem] truncate text-sm font-medium xl:inline"
+          title={slide.title}
+        >
+          {slide.title}
+        </span>
         <Button asChild variant="ghost" size="sm">
           <a
             href={ep.youtubeUrl}
@@ -423,12 +429,25 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         )}
       </div>
       <div className="presentation-navigation flex shrink-0 items-center justify-center gap-4 border-t px-4 py-2">
+        <div
+          className="presentation-progress"
+          role="progressbar"
+          aria-label="Presentation progress"
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={index + 1}
+          aria-valuetext={`Slide ${index + 1} of ${total}: ${slide.title}`}
+        >
+          <span style={{ width: `${((index + 1) / total) * 100}%` }} />
+        </div>
         <Button
           variant="outline"
           className="h-11 w-11"
           onClick={() => go(index - 1)}
           disabled={index === 0}
           aria-label="Previous slide"
+          aria-keyshortcuts="ArrowLeft PageUp"
+          title="Previous slide (←)"
         >
           <ChevronLeft />
         </Button>
@@ -438,7 +457,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           max={total}
           value={index + 1}
           onChange={(e) => go(Number(e.target.value) - 1)}
-          aria-label="Slide navigator"
+          aria-label={`Slide navigator: ${slide.title}`}
+          aria-valuetext={`Slide ${index + 1} of ${total}: ${slide.title}`}
           className="w-48 accent-primary sm:w-80"
         />
         <Button
@@ -447,6 +467,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           onClick={() => go(index + 1)}
           disabled={index === total - 1}
           aria-label="Next slide"
+          aria-keyshortcuts="ArrowRight PageDown Space"
+          title="Next slide (→)"
         >
           <ChevronRight />
         </Button>
