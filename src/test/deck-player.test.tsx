@@ -29,6 +29,11 @@ describe("shared presentation interactions", () => {
     const view = render(<DeckPlayer ep={EP003} />);
     const stage = view.container.querySelector(".presentation-stage")!;
     expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
+    expect(screen.getByRole("progressbar", { name: "Presentation progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "1",
+    );
+    expect(screen.getByRole("slider")).toHaveAccessibleName(/Slide navigator:/);
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
     expectSlide("journey");
     stage.scrollTop = 300;
