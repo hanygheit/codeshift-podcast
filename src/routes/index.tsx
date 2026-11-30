@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Linkedin, Youtube } from "lucide-react";
 import { EpisodeExplorer, patchSearch } from "@/components/episode-explorer";
+import { LearningMap } from "@/components/learning-map";
 import { UpcomingEpisode } from "@/components/upcoming-episode";
 import { archiveSearchSchema } from "@/lib/archive";
 import { PageShell } from "@/components/page-shell";
@@ -93,6 +94,10 @@ function Home() {
           <Link to="/episodes" className="text-sm font-semibold text-primary hover:underline">View All Episodes →</Link>
         </div>
         <EpisodeExplorer pageSize={5} search={s} onChange={(patch, reset) => navigate({ search: (prev) => patchSearch(prev, patch, reset), replace: true, resetScroll: false })} />
+      </section>
+
+      <section className="border-y bg-surface/50">
+        <LearningMap />
       </section>
 
       <section className="border-y bg-surface/50">

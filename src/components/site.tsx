@@ -44,6 +44,7 @@ export function Wordmark({ prominent = false }: { prominent?: boolean }) {
 const nav = [
   { to: "/", label: "Home" },
   { to: "/episodes", label: "Episodes" },
+  { to: "/", label: "Learning Maps", hash: "learning-maps" },
   { to: "/", label: "Meet the hosts", hash: "hosts" },
   { to: "/about", label: "About" },
 ] as const;
@@ -54,8 +55,11 @@ const activeCls = "text-foreground after:absolute after:inset-x-3 after:-bottom-
 function NavItem({ n, className, activeClass, onNavigate }: { n: (typeof nav)[number]; className: string; activeClass: string; onNavigate?: () => void }) {
   const loc = useRouterState({ select: (s) => s.location });
   const active =
-    (n.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(n.to)) &&
-    ("hash" in n ? loc.hash === `#${n.hash}` : loc.hash === "");
+    "hash" in n
+      ? false
+      : n.to === "/"
+        ? loc.pathname === "/" && loc.hash === ""
+        : loc.pathname.startsWith(n.to) && loc.hash === "";
   return (
     <Link
       to={n.to}
