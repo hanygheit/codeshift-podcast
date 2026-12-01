@@ -47,4 +47,10 @@ describe("library sorting", () => {
     const t = EPISODES[0]!.topics[0]!;
     expect(filterEpisodes(EPISODES, { topic: t }).items.every((e) => e.topics.includes(t))).toBe(true);
   });
+  it("filters by tag", () => {
+    const tag = EPISODES[0]!.tags[0]!;
+    const result = filterEpisodes(EPISODES, { tag });
+    expect(result.items.length).toBeGreaterThan(0);
+    expect(result.items.every((episode) => episode.tags.includes(tag))).toBe(true);
+  });
 });

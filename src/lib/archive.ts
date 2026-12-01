@@ -6,6 +6,7 @@ export const HOME_PAGE_SIZE = 5;
 export const archiveSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   topic: z.string().optional().catch(undefined),
+  tag: z.string().optional().catch(undefined),
   audience: z.string().optional().catch(undefined),
   year: z.string().optional().catch(undefined),
   sort: z.enum(["newest", "oldest", "number", "date-desc", "title-asc", "title-desc"]).optional().catch(undefined),
@@ -34,6 +35,7 @@ export function filterEpisodes<T extends Filterable>(episodes: T[], s: ArchiveSe
       if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
     }
     if (s.topic && !e.topics.includes(s.topic)) return false;
+    if (s.tag && !e.tags.includes(s.tag)) return false;
     if (s.audience && !(e.audienceLevels ?? []).includes(s.audience)) return false;
     if (s.year && !e.scheduledDate.startsWith(s.year)) return false;
     return true;
