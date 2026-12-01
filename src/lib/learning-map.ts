@@ -1,4 +1,4 @@
-import type { Episode } from "@/content/types";
+import type { Episode, Topic } from "@/content/types";
 
 export type LearningTrackId = "fundamentals" | "architecture" | "ai" | "security" | "career";
 
@@ -6,11 +6,16 @@ export interface LearningMapResource {
   title: string;
   provider: string;
   url: string;
-  episodeId: string;
-  episodeNumber: number;
-  episodeTitle: string;
+  episodes: { id: string; number: number; title: string }[];
+  topics: Topic[];
+  tags: string[];
+  level: LearningDifficulty;
   group: string;
+  step: number;
 }
+
+export type LearningDifficulty =
+  "Beginner" | "Intermediate" | "Advanced" | "All levels" | "Not specified";
 
 export interface LearningMapTrack {
   id: LearningTrackId;
@@ -83,41 +88,71 @@ function classifyTrack(episode: Episode, groupLabel: string): LearningTrackId {
   return "fundamentals";
 }
 
+function classifyDifficulty(
+  level: LearningMapResource["level"] | undefined,
+  provider: string,
+  groupLabel: string,
+): LearningDifficulty {
+  if (level) return level;
+  const text = `${provider} ${groupLabel}`;
+  const match = /\b(beginner|intermediate|advanced)\b/i.exec(text);
+  const difficulty = match?.[1]?.toLowerCase();
+  if (difficulty === "beginner") return "Beginner";
+  if (difficulty === "intermediate") return "Intermediate";
+  if (difficulty === "advanced") return "Advanced";
+  return "Not specified";
+}
+
 export function buildLearningMap(episodes: Episode[] = []): LearningMapTrack[] {
   const tracks = LEARNING_TRACKS.map((track) => ({
     ...track,
     resources: [] as LearningMapResource[],
   }));
-  const seen = new Set<string>();
+  const resourcesByUrl = new Map<string, LearningMapResource>();
 
-  for (const episode of episodes) {
+  for (const episode of [...episodes].sort((a, b) => a.number - b.number)) {
     for (const group of episode.brief?.resourceGroups ?? []) {
       for (const resource of group.items) {
         if (resource.access !== "Free") continue;
 
         const key = resource.url.trim();
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const existing = resourcesByUrl.get(key);
+        if (existing) {
+          if (!existing.episodes.some((source) => source.id === episode.id)) {
+            existing.episodes.push({
+              id: episode.id,
+              number: episode.number,
+              title: episode.shortTitle,
+            });
+          }
+          existing.topics = [...new Set([...existing.topics, ...episode.topics])];
+          existing.tags = [...new Set([...existing.tags, ...episode.tags])];
+          continue;
+        }
 
         const trackId = classifyTrack(episode, group.label);
         const track = tracks.find((item) => item.id === trackId);
-        track?.resources.push({
+        const item: LearningMapResource = {
           title: resource.title,
           provider: resource.provider,
           url: resource.url,
-          episodeId: episode.id,
-          episodeNumber: episode.number,
-          episodeTitle: episode.shortTitle,
+          episodes: [{ id: episode.id, number: episode.number, title: episode.shortTitle }],
+          topics: [...episode.topics],
+          tags: [...episode.tags],
+          level: classifyDifficulty(resource.level, resource.provider, group.label),
           group: group.label,
-        });
+          step: 0,
+        };
+        track?.resources.push(item);
+        resourcesByUrl.set(key, item);
       }
     }
   }
 
   return tracks.map((track) => ({
     ...track,
-    resources: track.resources.sort(
-      (a, b) => a.episodeNumber - b.episodeNumber || a.title.localeCompare(b.title),
-    ),
+    resources: track.resources
+      .sort((a, b) => (a.episodes[0]?.number ?? 0) - (b.episodes[0]?.number ?? 0))
+      .map((resource, index) => ({ ...resource, step: index + 1 })),
   }));
 }

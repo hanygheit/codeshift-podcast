@@ -17,6 +17,7 @@ export interface LibraryItem extends Filterable {
 }
 
 const TOPICS = [...new Set(EPISODES.flatMap((e) => e.topics))].sort();
+const TAGS = [...new Set(EPISODES.flatMap((e) => e.tags))].sort();
 const selectCls = "h-10 rounded-lg border bg-card px-3 text-sm";
 
 const editorial: LibraryItem[] = EPISODES.map((e) => ({
@@ -84,8 +85,8 @@ export function EpisodeExplorer({ search: s, onChange, pageSize = PAGE_SIZE }: {
   const rec = useQuery({ queryKey: ["yt-recordings"], queryFn: () => getYoutubeRecordings(), staleTime: 30 * 60_000, retry: 1 });
   const all = useMemo(() => mergeLibrary(rec.data?.status === "ok" ? rec.data.items : []), [rec.data]);
   const { items, total, page, pageCount } = filterEpisodes(all, s, pageSize);
-  const active = !!(s.q || s.topic || s.audience || s.year || s.sort);
-  const clear = () => { setQ(""); onChange({ q: undefined, topic: undefined, audience: undefined, year: undefined, sort: undefined }); };
+  const active = !!(s.q || s.topic || s.tag || s.audience || s.year || s.sort);
+  const clear = () => { setQ(""); onChange({ q: undefined, topic: undefined, tag: undefined, audience: undefined, year: undefined, sort: undefined }); };
   const sortValue = s.sort === "number" ? "oldest" : s.sort ?? "newest";
 
   return (
@@ -99,6 +100,9 @@ export function EpisodeExplorer({ search: s, onChange, pageSize = PAGE_SIZE }: {
         </label>
         <select aria-label="Topic" className={selectCls} value={s.topic ?? ""} onChange={(e) => onChange({ topic: e.target.value })}>
           <option value="">All topics</option>{TOPICS.map((t) => <option key={t}>{t}</option>)}
+        </select>
+        <select aria-label="Tag" className={selectCls} value={s.tag ?? ""} onChange={(e) => onChange({ tag: e.target.value })}>
+          <option value="">All tags</option>{TAGS.map((tag) => <option key={tag}>{tag}</option>)}
         </select>
         <select aria-label="Sort episodes" className={selectCls} value={sortValue}
           onChange={(e) => onChange({ sort: e.target.value === "newest" ? undefined : (e.target.value as ArchiveSearch["sort"]) })}>

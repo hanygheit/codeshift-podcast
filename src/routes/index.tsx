@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Linkedin, Youtube } from "lucide-react";
 import { EpisodeExplorer, patchSearch } from "@/components/episode-explorer";
+import { ContinueEpisode } from "@/components/continue-episode";
 import { LearningMap } from "@/components/learning-map";
 import { UpcomingEpisode } from "@/components/upcoming-episode";
 import { archiveSearchSchema } from "@/lib/archive";
@@ -87,6 +88,7 @@ function Home() {
       </section>
 
       <UpcomingEpisode />
+      <ContinueEpisode />
 
       <section id="explore" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14">
         <div className="mb-5 flex items-end justify-between gap-4">

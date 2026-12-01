@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, BookOpen, Youtube } from 'lucide-react';
+import { useEffect } from "react";
 import { EpisodePoll } from "@/components/episode-poll";
 import { EpisodeLivePollList } from "@/components/episode-live-poll-list";
 import { PageShell } from '@/components/page-shell';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { YouTubeEmbed } from '@/components/youtube-embed';
 import { EPISODE_POLLS } from "@/content/episode-polls";
 import { EPISODES, formatDate, getEpisode, pad } from '@/content/episodes';
+import { recordLastEpisode } from "@/lib/episode-progress";
 
 export const Route = createFileRoute("/episodes/$slug")({
   loader: ({ params }) => {
@@ -49,6 +51,10 @@ export const Route = createFileRoute("/episodes/$slug")({
 function EpisodePage() {
   const { slug } = Route.useLoaderData();
   const ep = getEpisode(slug);
+  const episodeId = ep?.id;
+  useEffect(() => {
+    if (episodeId) recordLastEpisode(episodeId);
+  }, [episodeId]);
   if (!ep) return null;
   const ordered = [...EPISODES].sort((a, b) => a.number - b.number);
   const idx = ordered.findIndex(e => e.id === ep.id);
