@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchLivePoll,
   livePollAction,
   type LivePollSnapshot,
 } from "@/lib/episode-live-poll-client";
+import { useVisibleInterval } from "@/lib/use-visible-interval";
+
+/** How often a voter's page checks whether voting opened or paused. */
+export const VOTE_REFRESH_MS = 5000;
 
 export function EpisodeLivePollVote({ episodeId, pollId }: { episodeId: string; pollId: string }) {
   const [snapshot, setSnapshot] = useState<LivePollSnapshot>();
@@ -11,32 +15,35 @@ export function EpisodeLivePollVote({ episodeId, pollId }: { episodeId: string; 
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
-    let active = true;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
     const saved = window.localStorage.getItem(`codeshift-vote:${episodeId}:${pollId}`);
     if (saved) {
       setSelected(JSON.parse(saved) as string[]);
       setLocked(true);
     }
-    const refresh = async () => {
-      try {
-        const next = await fetchLivePoll(episodeId, pollId);
-        if (active) {
-          setSnapshot(next);
-          setError("");
-        }
-      } catch {
-        if (active) setError("Voting is temporarily unavailable.");
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
   }, [episodeId, pollId]);
+  const refresh = useCallback(async () => {
+    try {
+      const next = await fetchLivePoll(episodeId, pollId);
+      if (mounted.current) {
+        setSnapshot(next);
+        setError("");
+      }
+    } catch {
+      if (mounted.current) setError("Voting is temporarily unavailable.");
+    }
+  }, [episodeId, pollId]);
+  const tick = useCallback(() => void refresh(), [refresh]);
+  // A locked-in voter has nothing left to update once the poll has loaded.
+  useVisibleInterval(tick, locked && snapshot ? null : VOTE_REFRESH_MS);
 
   async function submit() {
     if (!selected.length || busy) return;

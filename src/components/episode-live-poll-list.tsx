@@ -33,7 +33,13 @@ export function EpisodeLivePollList({ episodeId }: { episodeId: string }) {
           <a className="text-teal underline" href={`/vote/${episodeId}/${poll.id}`}>
             Vote
           </a>
-          <EpisodeLivePollPanel episodeId={episodeId} pollId={poll.id} hostControls={false} />
+          <EpisodeLivePollPanel
+            episodeId={episodeId}
+            pollId={poll.id}
+            hostControls={false}
+            liveRefreshMs={10_000}
+            idleRefreshMs={60_000}
+          />
         </div>
       ))}
     </section>

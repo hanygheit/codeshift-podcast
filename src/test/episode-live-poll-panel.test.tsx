@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
+import ep005Polls from "@/content/polls/ep005";
 
 const api = vi.hoisted(() => ({ read: vi.fn(), action: vi.fn() }));
 vi.mock("@/lib/episode-live-poll-client", () => ({
@@ -104,8 +105,16 @@ it("compares rounds and reveals one answer at a time after the live", async () =
 });
 
 it("reveals EP005 answers one at a time through the reveal results control", async () => {
+  const { presentation } = ep005Polls.find((poll) => poll.id === "spot-the-bugs-r2")!;
+  const read = api.read.getMockImplementation()!;
+  api.read.mockImplementation(async (...args: Parameters<typeof read>) => {
+    const snapshot = await read(...args);
+    return { ...snapshot, poll: { ...snapshot.poll, presentation } };
+  });
   render(<EpisodeLivePollPanel episodeId="ep005" pollId="round-2" />);
   fireEvent.click(await screen.findByText("🔓 Reveal results"));
+  expect(screen.queryByText("📊 Show results")).toBeNull();
+  expect(screen.queryByText("⚖️ Before vs After")).toBeNull();
   await screen.findByText("Reveal next answer");
   expect(api.read).toHaveBeenCalledWith("ep005", "round-2", "answers", "");
   expect(screen.queryByText("Explanation A")).toBeNull();

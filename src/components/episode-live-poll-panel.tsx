@@ -7,9 +7,16 @@ import {
   type LivePollResults,
   type LivePollSnapshot,
 } from "@/lib/episode-live-poll-client";
-import { BUG_CODE_GEOMETRY } from "@/content/ep005-bug-challenge";
+import { useVisibleInterval } from "@/lib/use-visible-interval";
 
 type View = "question" | "results" | "compare" | "reveal";
+
+/** Refresh while voting is open or live counts are on screen. */
+export const LIVE_REFRESH_MS = 2000;
+/** Refresh while the poll is closed or paused, to notice the host opening it. */
+export const IDLE_REFRESH_MS = 30_000;
+
+const pct = (value: number, total: number) => `${(value / total) * 100}%`;
 
 export function EpisodeLivePollPanel({
   episodeId,
@@ -20,6 +27,8 @@ export function EpisodeLivePollPanel({
   fallbackOptions = [],
   fallbackCode,
   fallbackQuestion,
+  liveRefreshMs = LIVE_REFRESH_MS,
+  idleRefreshMs = IDLE_REFRESH_MS,
 }: {
   episodeId: string;
   pollId: string;
@@ -29,6 +38,8 @@ export function EpisodeLivePollPanel({
   fallbackOptions?: string[];
   fallbackCode?: string[] | undefined;
   fallbackQuestion?: string | undefined;
+  liveRefreshMs?: number;
+  idleRefreshMs?: number;
 }) {
   const [snapshot, setSnapshot] = useState<LivePollSnapshot>();
   const [previous, setPrevious] = useState<LivePollResults>();
@@ -65,11 +76,13 @@ export function EpisodeLivePollPanel({
       setReconnecting(true);
     }
   }, [episodeId, pollId, pin, view]);
-  useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+  const poll = snapshot?.poll;
+  const live =
+    !snapshot ||
+    snapshot.state.status === "open" ||
+    ((view === "results" || view === "compare") && !snapshot.ended);
+  const tick = useCallback(() => void refresh(), [refresh]);
+  useVisibleInterval(tick, live ? liveRefreshMs : idleRefreshMs);
   useEffect(() => {
     const url = `${window.location.origin}/vote/${episodeId}/${pollId}`;
     let active = true;
@@ -88,7 +101,8 @@ export function EpisodeLivePollPanel({
   }, [episodeId, pollId]);
 
   const authorized = !!pin || !!snapshot?.ended;
-  const poll = snapshot?.poll;
+  const presentation = poll?.presentation;
+  const slideCode = overlay ? presentation?.slideCode : undefined;
   const results = snapshot?.results;
   const active = poll?.options[step - 1];
   const highlight = active && answers?.highlightLines[active.id];
@@ -159,26 +173,30 @@ export function EpisodeLivePollPanel({
   const button = "rounded border border-current px-2 py-1 hover:opacity-70 disabled:opacity-50";
   return (
     <>
-      {overlay &&
-        episodeId === "ep005" &&
+      {slideCode &&
         view === "reveal" &&
         highlight?.map((line) => (
           <div
             key={line}
             className="pointer-events-none absolute bg-[var(--deck-teal)] opacity-20"
             style={{
-              left: "2.9167%",
-              top: `${((BUG_CODE_GEOMETRY.y + (line - 1) * BUG_CODE_GEOMETRY.lineHeight - 4) / 1080) * 100}%`,
-              width: "61.6667%",
-              height: `${(34 / 1080) * 100}%`,
+              left: pct(slideCode.x, 1920),
+              top: pct(slideCode.y + (line - 1) * slideCode.lineHeight - 4, 1080),
+              width: pct(slideCode.width, 1920),
+              height: pct(slideCode.lineHeight, 1080),
             }}
           />
         ))}
-      {overlay && episodeId === "ep005" && view === "reveal" && answers && (
+      {slideCode && view === "reveal" && answers && (
         <div
           aria-live="polite"
           className="absolute rounded bg-[var(--deck-panel)] p-[0.7%] text-[var(--deck-foreground)]"
-          style={{ left: "2.9%", top: "83%", width: "61.6%", fontSize: "clamp(8px, 0.9cqw, 18px)" }}
+          style={{
+            left: pct(slideCode.x, 1920),
+            top: pct(slideCode.answerY, 1080),
+            width: pct(slideCode.width, 1920),
+            fontSize: "clamp(8px, 0.9cqw, 18px)",
+          }}
         >
           {step > (poll?.options.length ?? 0)
             ? answers.bonus.map((note) => <p key={note}>{note}</p>)
@@ -333,19 +351,19 @@ export function EpisodeLivePollPanel({
             )}
             {(hostControls || snapshot.ended) && (
               <div className="my-2 flex flex-wrap gap-1">
-                {episodeId !== "ep005" && (
+                {!presentation?.revealOnly && (
                   <button className={button} disabled={busy} onClick={() => void choose("results")}>
                     📊 Show results
                   </button>
                 )}
-                {episodeId !== "ep005" && poll.compareWith && (
+                {!presentation?.revealOnly && poll.compareWith && (
                   <button className={button} disabled={busy} onClick={() => void choose("compare")}>
                     ⚖️ Before vs After
                   </button>
                 )}
                 {poll.hasAnswers && (
                   <button className={button} disabled={busy} onClick={() => void choose("reveal")}>
-                    {episodeId === "ep005" ? "🔓 Reveal results" : "🔓 Reveal answers"}
+                    {presentation?.revealLabel ?? "🔓 Reveal answers"}
                   </button>
                 )}
                 {view !== "question" && (
@@ -425,10 +443,8 @@ export function EpisodeLivePollPanel({
                     {answers.correctOptionIds.includes(option.id) ? "✅" : "❌"} {option.label}
                   </p>
                 ))}
-                {(!overlay || episodeId !== "ep005") && active && (
-                  <p className="mt-2">{answers.explanations[active.id]}</p>
-                )}
-                {(!overlay || episodeId !== "ep005") &&
+                {!slideCode && active && <p className="mt-2">{answers.explanations[active.id]}</p>}
+                {!slideCode &&
                   step > poll.options.length &&
                   answers.bonus.map((note) => <p key={note}>{note}</p>)}
               </>

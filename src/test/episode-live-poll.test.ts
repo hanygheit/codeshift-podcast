@@ -32,6 +32,7 @@ vi.mock("@/content/polls", () => ({
           multiSelect: true,
           correctOptionIds: ["a", "b"],
           explanations: { a: "Answer A", b: "Answer B" },
+          presentation: { revealOnly: true, revealLabel: "Reveal" },
         }
       : undefined,
   getEpisodePolls: (id: string) =>
@@ -39,6 +40,7 @@ vi.mock("@/content/polls", () => ({
       ? [
           { id: "round-1", title: "Test" },
           { id: "round-2", title: "Paused" },
+          { id: "old-round", title: "Archived", archived: true },
         ]
       : [],
 }));
@@ -100,6 +102,23 @@ describe("episode-scoped live polls", () => {
     expect(await response.json()).toEqual({
       polls: [{ episodeId: "ep005", pollId: "round-1", title: "Test" }],
     });
+  });
+
+  it("leaves archived polls off the episode page list", async () => {
+    const response = await readEpisodeLivePoll(
+      new Request("https://example.test/api/episode-live-polls?mode=list&episodeId=ep005"),
+    );
+    expect(await response.json()).toEqual({
+      polls: [
+        { id: "round-1", title: "Test" },
+        { id: "round-2", title: "Paused" },
+      ],
+    });
+  });
+
+  it("passes the poll's slide presentation settings to the browser", async () => {
+    const body = await (await readEpisodeLivePoll(request())).json();
+    expect(body.poll.presentation).toEqual({ revealOnly: true, revealLabel: "Reveal" });
   });
 
   it("keeps answers and results off the voter response and gated during the live", async () => {

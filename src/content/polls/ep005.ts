@@ -76,6 +76,17 @@ const challenge = {
     Object.entries(BUG_REVEALS).map(([id, reveal]) => [id, reveal.lines]),
   ),
   bonus: BUG_BONUS,
+  presentation: {
+    revealOnly: true,
+    revealLabel: "🔓 Reveal results",
+    slideCode: {
+      x: 56,
+      width: 1184,
+      y: BUG_CODE_GEOMETRY.y,
+      lineHeight: BUG_CODE_GEOMETRY.lineHeight,
+      answerY: 896,
+    },
+  },
 } satisfies Omit<EpisodePollDefinition, "id" | "title">;
 
 export const EP005_POLLS: EpisodePollDefinition[] = [
@@ -88,6 +99,7 @@ export const EP005_POLLS: EpisodePollDefinition[] = [
   },
   {
     id: "green-pr",
+    archived: true,
     title: "The Code Works. Would You Approve It?",
     question:
       "An AI agent wrote the endpoint and every test passes. What do you do with the pull request?",
@@ -101,6 +113,7 @@ export const EP005_POLLS: EpisodePollDefinition[] = [
   },
   {
     id: "green-pr-revote",
+    archived: true,
     title: "One Hour Later: Would You Approve It Now?",
     question:
       "Same pull request, one hour later. The AI wrote it and every test passes. What do you do now?",
