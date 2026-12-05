@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Add EP006 Inside the Design Review (Live Order Tracking): 45-slide presentation with the full Week 01 challenge and 24 episode live polls (no migration needed).
+- [ ] Verify the EP006 episode, slides, polls and PDF on the published site before the live.
+- [ ] Reduce the episode-page poll list refresh load for episodes with many polls (EP006 lists 24).
+
 - [x] Add EP005 secure-coding episode, 21-slide presentation and two draft live polls.
 - [ ] Verify EP005 source links and the missing complete PocketOS article URLs before publishing.
 - [x] Apply the EP005 live-poll migration and verify voting, host controls, results and answer reveal against the connected database.

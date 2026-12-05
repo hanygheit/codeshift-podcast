@@ -31,6 +31,7 @@ The editorial records currently define these episode pages. Dates are the schedu
 | EP003 — From Prompt to Pull Request: Working with AI Coding Agents | October 31, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep003) | [Watch](https://youtube.com/live/u114p0sd86I) |
 | EP004 — Inside Software Architecture: How Real Systems Work | November 14, 2026 | [Summary & resources](/episodes/ep004) | [Watch via episode](/episodes/ep004) |
 | EP005 — The Code Works. Is It Secure? Secure Coding in the AI Era | November 28, 2026 | [Summary & resources](/episodes/ep005) | [Watch](https://youtube.com/live/uZOfVM5zcSw) |
+| EP006 — Inside the Design Review: How Would You Build Live Order Tracking? | December 5, 2026 | [Summary & resources](/episodes/ep006) | [Watch](https://youtube.com/live/e8a-nKB8UcQ) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
 
