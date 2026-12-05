@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useVisibleInterval } from "@/lib/use-visible-interval";
 
 type OpenPoll = { episodeId: string; pollId: string; title: string };
+
+/** Each refresh reads the state of every listed poll, so keep it unhurried. */
+const OPEN_POLLS_REFRESH_MS = 5000;
 
 export const Route = createFileRoute("/poll")({
   head: () => ({
@@ -17,29 +21,29 @@ export const Route = createFileRoute("/poll")({
 function OpenPolls() {
   const [polls, setPolls] = useState<OpenPoll[]>();
   const [error, setError] = useState(false);
+  const mounted = useRef(true);
   useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const reply = await fetch("/api/episode-live-polls?mode=open-list");
-        if (!reply.ok) throw new Error("Open polls unavailable");
-        const data = (await reply.json()) as { polls: OpenPoll[] };
-        if (active) {
-          setPolls(data.polls);
-          setError(false);
-        }
-      } catch (reason) {
-        console.error("Open polls could not be loaded", reason);
-        if (active) setError(true);
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 2000);
+    mounted.current = true;
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      mounted.current = false;
     };
   }, []);
+  const refresh = useCallback(async () => {
+    try {
+      const reply = await fetch("/api/episode-live-polls?mode=open-list");
+      if (!reply.ok) throw new Error("Open polls unavailable");
+      const data = (await reply.json()) as { polls: OpenPoll[] };
+      if (mounted.current) {
+        setPolls(data.polls);
+        setError(false);
+      }
+    } catch (reason) {
+      console.error("Open polls could not be loaded", reason);
+      if (mounted.current) setError(true);
+    }
+  }, []);
+  const tick = useCallback(() => void refresh(), [refresh]);
+  useVisibleInterval(tick, OPEN_POLLS_REFRESH_MS);
   return (
     <main className="poll-page">
       <header className="poll-brand">

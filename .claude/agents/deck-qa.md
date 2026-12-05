@@ -55,7 +55,9 @@ its resource slides at 10–56, with up to 6 body lines in narrow flow cards and
 
 Flag a slide when:
 - `headroom` < 0 (overflow — blocking), or < 10 on a content slide (tighter than EP003).
-  Exempt: `cover` and slides drawn by an episode presentation module (e.g. `live-poll`).
+  Exempt: `cover` and slides drawn by an episode presentation module (`canvas` pages, `live-poll`).
+- A slide with `pollId` whose content nodes (other than header/footer) extend right of x = 1200 —
+  the browser poll overlay covers x ≈ 1258–1882, y ≈ 248–1004 (blocking).
 - `titleLines` > 1 on a content slide (title can likely be shortened).
 - `maxBodyLines` ≥ 7 in any card/column (denser than anything in EP003).
 - Entry count fights the layout: `comparison` ≠ 2; `matrix` with 5 or 7 (uneven grid); `flow` +

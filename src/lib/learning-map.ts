@@ -56,7 +56,8 @@ function classifyTrack(episode: Episode, groupLabel: string): LearningTrackId {
   const label = groupLabel.toLowerCase();
 
   if (/security|owasp|secrets|authorization|incidents/.test(label)) return "security";
-  if (/package 04|ai|agent|llm|generative/.test(label)) return "ai";
+  // "ai" as a word (or in "genai"), so labels such as "Containers" or "Domain" do not match.
+  if (/package 04|\bai\b|genai|agent|llm|generative/.test(label)) return "ai";
   if (/package 05|architecture|system|production|deployment|style|messaging/.test(label)) {
     return "architecture";
   }

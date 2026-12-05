@@ -37,10 +37,11 @@ git commit                             # message: "Add EPNNN: <short title>" + b
 git push -u origin epNNN/<short-slug>
 ```
 
-If `main` moved, merge it into the branch (`git merge origin/main`) — do not rebase pushed commits.
+If `main` moved (it often does — Lovable and other agents commit there), `git fetch` and merge it into
+the branch (`git merge origin/main`), rerun the tests — do not rebase pushed commits.
 
 Open the PR to `main` with `gh pr create`. Body:
-- What the episode adds (title, date, slide count, resource count, poll slug if any).
+- What the episode adds (title, date, slide count, resource count, poll ids if any).
 - Verification: tests (count), typecheck, build, browser walk-through, PDF page count.
 - Not verified yet: e.g. artwork or PDF on the published site (needs Lovable publish).
 
@@ -57,6 +58,8 @@ download, and the artwork. Tick the matching `roadmap.md` items in a follow-up c
   refreshes automatically.
 - Do not add the recording as a separate item: the YouTube library merges it with the editorial
   record by `youtubeVideoId`. If it shows twice, the ID in `epNNN.ts` is wrong.
-- If a poll ran: the host closes it in `/admin/polls`; it remains viewable at `/polls/<slug>`.
+- If polls ran: the host pauses each one from its slide (🔑 Host → Pause) — otherwise voting stays
+  open — and presses **End live** if results should be public before the scheduled end. Results stay
+  on the episode page and at `/vote/epNNN/<pollId>`. Tick the poll items in `roadmap.md`.
 - Apply any corrections the hosts send (wording, resources) as a small PR; keep slide ids stable so
   shared `?slide=` links keep working.

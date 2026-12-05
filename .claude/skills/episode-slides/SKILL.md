@@ -19,7 +19,7 @@ primitives for content that a shared layout can express.** Layout capacities: [l
 | --- | --- | --- | --- |
 | 1 | `cover` (automatic) | — | Live-session cover via `presentationCover`, or artwork cover |
 | 2 | `journey` | `flow` + `cards` | Roadmap of the 4–6 conversation chapters, numbered `01 / Name` |
-| 3 | `live-poll` (optional) | `matrix` | Audience poll — only via `/episode-poll` |
+| 3 | poll page (optional) | see `/episode-poll` | Brief page with `pollId`; content kept in the left ~1200 px |
 | 4…n-1 | chapter pages | any | 1–3 pages per chapter; one idea per slide |
 | n | `rules` / `actions` | `flow` + `cards` | Practical checklist / next steps; `takeaway` holds the final message |
 | auto | `resources-1`, `references` | directory | Generated from `brief.resourceGroups`; titled by `resourceSlideTitles` |
@@ -34,7 +34,9 @@ episode page is discovery-only, so the deck must stand alone for someone who mis
   id: "task-to-pr",                       // unique, kebab-case, stable once published (?slide= links)
   title: "From Bounded Task to Reviewable Pull Request",   // ≤ ~44 chars stays on one line
   section: "04 / FROM TASK TO PR · ILLUSTRATIVE SCENARIO", // "NN / CHAPTER · hook" — rendered uppercase
-  layout: "flow",                          // statement | comparison | matrix | flow   (map = packages only)
+  layout: "flow",                          // statement | comparison | matrix | flow   (map = packages only;
+                                           //   canvas = drawn by epNNN-presentation.ts, see below)
+  pollId: "agent-trust",                   // optional: live poll from src/content/polls/epNNN.ts
   cards: true,                             // panel style; also makes resource slides use larger type
   emphasis: 2,                             // optional: 0-based entry highlighted in teal
   subtitle: "…",                           // optional single line under the title
@@ -77,13 +79,16 @@ carry legacy URL aliases in `legacyAliases()`; reuse them only for that meaning.
 
 ## Custom primitives (last resort)
 
-EP003 has `src/content/ep003-presentation.ts`, hooked in `buildDeck()` by `ep.id === "ep003"`, for its
-QR codes and poll slide. Add an `epNNN-presentation.ts` only for something no layout can express, ask
-the user first, and:
+EP003, EP004 and EP005 each have `src/content/epNNN-presentation.ts`, hooked in `buildDeck()` by a
+one-line `if (ep.id === "epNNN") s.nodes = epNNNPresentationNodes(s);`. EP003 uses it for QR codes and
+its poll slide; EP004 and EP005 draw their `canvas` diagram pages with the Draw kit
+(`src/lib/deck-draw.ts`, absolute M/L/C/Z paths only — see AGENTS.md). Add an `epNNN-presentation.ts`
+only for something no layout can express (a diagram, a code listing, a poll page), ask the user first,
+and:
 - use only the kinds in the `Primitive` union and the inks in `Ink` (`src/lib/deck-model.ts`) — both
   the SVG renderer (`src/components/deck/deck-slides.tsx`) and the PDF backend
   (`src/lib/deck-pdf.server.ts`) must draw every kind you use; adding a kind means updating both;
-- prove earlier episodes are unchanged: snapshot `buildDeck(ep).map((s) => s.nodes)` for EP001–EP003
+- prove earlier episodes are unchanged: snapshot `buildDeck(ep).map((s) => s.nodes)` for EP001–EP005
   before the change and compare after;
 - bump `DECK_DESIGN_VERSION` if shared rendering changed;
 - add tests for the new slides' links and bounds.

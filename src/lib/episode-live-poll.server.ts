@@ -33,6 +33,11 @@ function record(episodeId: string, pollId: string) {
   return episode && poll ? { episode, poll, key: pollKey(episode.id, poll.id) } : null;
 }
 
+/** Polls shown on the episode page and `/poll`; archived ones stay reachable by direct link only. */
+function listedPolls(episodeId: string) {
+  return getEpisodePolls(episodeId).filter((poll) => !poll.archived);
+}
+
 async function state(key: string) {
   const { data, error } = await supabase.rpc("episode_poll_get_state", { p_poll_key: key });
   if (error) throw error;
@@ -49,7 +54,7 @@ export async function readEpisodeLivePoll(request: Request) {
   const params = new URL(request.url).searchParams;
   if (params.get("mode") === "open-list") {
     const definitions = EPISODES.flatMap((episode) =>
-      getEpisodePolls(episode.id).map((poll) => ({
+      listedPolls(episode.id).map((poll) => ({
         episodeId: episode.id,
         pollId: poll.id,
         title: poll.title,
@@ -66,7 +71,7 @@ export async function readEpisodeLivePoll(request: Request) {
     const episode = getEpisode(params.get("episodeId") ?? "");
     if (!episode) return response({ error: "Episode not found." }, 404);
     return response({
-      polls: getEpisodePolls(episode.id).map(({ id, title }) => ({ id, title })),
+      polls: listedPolls(episode.id).map(({ id, title }) => ({ id, title })),
     });
   }
   const found = record(params.get("episodeId") ?? "", params.get("pollId") ?? "");
@@ -78,7 +83,7 @@ export async function readEpisodeLivePoll(request: Request) {
     Date.now() >= scheduledEnd(episode.scheduledDate, episode.durationMinutes);
   const pin = params.get("pin") ?? "";
   const authorized = ended || (pin !== "" && (await validPin(pin)));
-  const { id, title, question, code, options, multiSelect, compareWith } = poll;
+  const { id, title, question, code, options, multiSelect, compareWith, presentation } = poll;
   const data = {
     poll: {
       id,
@@ -88,6 +93,7 @@ export async function readEpisodeLivePoll(request: Request) {
       options,
       multiSelect,
       compareWith,
+      presentation,
       hasAnswers: !!poll.correctOptionIds?.length,
     },
     state: snapshot,

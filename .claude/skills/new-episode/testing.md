@@ -23,7 +23,7 @@ site, so the test needs network access and the artwork must already be published
 Add the slug to the route list:
 
 ```ts
-it.each(["ep001", "ep002", "ep003", "epNNN"])(
+it.each(["ep001", "ep002", "ep003", "ep004", "ep005", "epNNN"])(
 ```
 
 ### 2. `src/test/archive.test.ts`
@@ -37,10 +37,13 @@ do not delete them:
   with the new title included (currently "From Prompt…" first, "The New Developer Playbook" last).
 - `"filters before paginating"` (`audience: "Companies"`, `total` 1) → update if the new episode
   targets `Companies`.
+- `"filters by tag"` uses `EPISODES[0]` (the newest), so it follows automatically — make sure the new
+  episode has at least one tag.
 
 ### 3. New file `src/test/epNNN.test.ts`
 
-Pin the facts and the layout safety that EP003's spec pins. Adapt ids and counts:
+Pin the facts and the layout safety that EP003's spec pins (EP005's `src/test/ep005.test.ts` is the
+latest full example, including poll slides). Adapt ids and counts:
 
 ```ts
 import { describe, expect, it } from "vitest";
@@ -97,8 +100,10 @@ never change shared layout code to make one episode fit.
 
 ### 4. Poll episodes
 
-If the episode adds a poll slide, follow the test notes in `/episode-poll` (QR destination, link
-annotations, EP003 output unchanged).
+If the episode adds polls, follow the test notes in `/episode-poll` (every definition on exactly one
+slide, `pollId`s resolve, answers/explanations consistent, `/vote/` link present, poll slide content
+clear of the overlay area). The shared poll suites (`episode-live-poll*.test.ts`,
+`live-poll-slide.test.ts`, `spot-the-bugs.test.tsx`) must pass unchanged.
 
 ## Run
 

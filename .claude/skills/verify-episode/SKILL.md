@@ -16,9 +16,11 @@ git status --short
 git diff --stat main...HEAD
 ```
 
+Diff against `origin/main` (after `git fetch`), not a stale local `main`.
 Expected for a content-only episode: `src/content/epNNN.ts`, `src/content/epNNN-slides.ts`,
 one-line registrations in `src/content/episodes.ts` and `src/content/executive-briefs.ts`, tests,
-maybe `src/assets/*`, `README.md`, `roadmap.md`.
+maybe `src/content/polls/epNNN.ts`, `src/content/epNNN-presentation.ts` plus its one-line hook in
+`buildDeck()`, `src/assets/*`, `public/epNNN/*`, `README.md`, `roadmap.md`.
 Anything in `src/routes/`, `src/components/`, `src/lib/` needs a reason. Uncommitted files that are
 not part of this episode (another session's work, temp files) must not be committed with it.
 
@@ -68,7 +70,14 @@ http://localhost:8080) and open the built-in browser:
   and check the reading view.
 - Download PDF — page count equals slide count; links clickable; text selectable. The PDF route is
   `/api/public/pdf/epNNN`.
-- Spot-check `/episodes/ep003/slides` still renders as before.
+- Polls (if any): the episode page's "Episode polls" list shows exactly the polls on slides; each
+  poll slide shows the overlay (QR + 🔑 Host) without covering slide content; `/vote/epNNN/<pollId>`
+  loads. Do **not** open, vote on, reset or end-live a poll against the connected database without
+  the user's go-ahead — it is the production database.
+- Home page: the Learning Maps section lists the new free resources under the expected tracks;
+  the Continue card offers the episode after visiting it.
+- Spot-check `/episodes/ep003/slides`, `/episodes/ep004/slides` and `/episodes/ep005/slides` still
+  render as before.
 
 Lovable-hosted artwork (`/__l5e/assets-v1/...`) is not in the repo. Locally it loads only if the dev
 server proxies it: start Vite with `LOVABLE_PREVIEW_HOST=codeshift-podcast.lovable.app` to fetch
@@ -78,7 +87,7 @@ rather than "fixing" it.
 ## 5. Earlier episodes unchanged
 
 If anything outside `src/content/epNNN*.ts`, the two registrations, or tests changed, prove
-EP001–EP003 are identical: run the existing tests and compare
+EP001–EP005 are identical: run the existing tests and compare
 `JSON.stringify(buildDeck(ep).map((s) => s.nodes))` for each against `main` (a throwaway script or
 temporary test; delete it afterwards). If shared rendering intentionally changed, bump
 `DECK_DESIGN_VERSION` in `src/lib/pdf.ts`.

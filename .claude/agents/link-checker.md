@@ -11,8 +11,10 @@ You check links for a CodeShift episode. You never edit files; you report.
 From the files you are given (default: `src/content/epNNN.ts` and `src/content/epNNN-slides.ts`;
 older episodes keep their pages inline in `src/content/executive-briefs.ts`), extract every
 `https://` string. Include `youtubeUrl`,
-`brief.resourceGroups[*].items[*].url`, `brief.caseStudy.links[*].url`, entry `url`s, and any URL
-inside an `epNNN-presentation.ts` module. De-duplicate.
+`brief.resourceGroups[*].items[*].url`, `brief.caseStudy.links[*].url`, entry `url`s,
+`brief.lessons[*].link.url`, and any URL inside an `epNNN-presentation.ts` module or
+`src/content/polls/epNNN.ts`. De-duplicate. Site-internal `/vote/epNNN/<pollId>` links only need to
+resolve on the dev server.
 
 ## Check each URL
 1. Status and final destination:

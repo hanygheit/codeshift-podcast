@@ -1,3 +1,5 @@
+import type { EpisodePollPresentation } from "@/content/polls/types";
+
 export type LivePollState = {
   status: "closed_preview" | "open" | "paused";
   revealed: boolean;
@@ -12,6 +14,7 @@ export type LivePollPublic = {
   multiSelect: boolean;
   hasAnswers: boolean;
   compareWith?: string;
+  presentation?: EpisodePollPresentation;
 };
 export type LivePollResults = {
   total: number;
