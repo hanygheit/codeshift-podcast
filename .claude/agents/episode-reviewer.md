@@ -15,8 +15,11 @@ commands only — never edit, commit or push). Report findings; do not fix them.
   `src/routes/*`, `src/routeTree.gen.ts`, or shared components/layout code unless the user approved
   a shared change.
 - No hard-coded upcoming episode; `youtubeVideoId` matches the ID inside `youtubeUrl`.
-- EP001–EP003 records, briefs and tests unchanged (except the archive "newest episode" assertions
-  moving to the new episode, and the routing slug list gaining the new slug).
+- EP001–EP005 records, briefs, poll definitions and tests unchanged (except the archive "newest
+  episode" assertions moving to the new episode, and the routing slug list gaining the new slug).
+- Polls use only `src/content/polls/epNNN.ts` + `pollId` (no new migration, no `ep.livePolls`, no
+  `EPISODE_POLLS`, no `/admin/polls` record); every unarchived poll is on exactly one slide (retired polls archived, not deleted); no real
+  secret is introduced anywhere near the public `HOST_PIN`.
 - If shared rendering changed: `DECK_DESIGN_VERSION` bumped; SVG and PDF renderers both handle every
   primitive kind used.
 - No secrets, tokens, or personal data committed. Institutional artwork only in the footer.
@@ -27,7 +30,10 @@ commands only — never edit, commit or push). Report findings; do not fix them.
   no `<…>` left from the template).
 - `id`/`slug` = `epNNN`; `number` is the next number; `scheduledDate` is a Saturday.
 - `topics`/`audienceLevels` use existing union values; a new `Topic` was approved.
-- `brief.lessons` has ≥ 4 items (episode page shows four).
+- `brief.lessons` has ≥ 4 items (episode page shows four, plus later lessons that carry a `link`).
+- Resource group labels contain a word that puts them in the intended learning-map track
+  (`src/lib/learning-map.ts`), and optional `level` values are honest.
+- Poll challenges: `correctOptionIds` ⊆ option ids, an explanation per option, decoys explained.
 - Brief page ids unique, kebab-case; legacy ids (`summary`, `actions`, `references`…) used only for
   their meaning.
 - Resource URLs unique across groups; access labels plausible; `resourceSlideTitles` set.

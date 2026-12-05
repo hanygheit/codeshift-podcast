@@ -18,8 +18,16 @@ Every link must be real, current, and honestly labelled.
   `resourceIds: []`.
 - `buildDeck()` merges groups → `resourceIds` → `caseStudy.links`, removes duplicate URLs, and splits
   them across `resources-1` and `references` (titles from `resourceSlideTitles`). Group labels do
-  not appear on the slides (only the unused `EpisodeResources` component reads them), so order the
-  groups so that the first half of the combined list belongs on the first slide.
+  not appear on the slides, so order the groups so that the first half of the combined list belongs
+  on the first slide.
+- **Learning map** (home page, `src/lib/learning-map.ts`) collects every `access: "Free"` resource of
+  every episode, de-duplicated by URL, and files it under a track chosen by **regex on the group
+  label**: security/OWASP/secrets/authorization/incidents → Secure Engineering; ai/agent/llm/generative
+  → AI-Native; architecture/system/production/deployment/style/messaging → Architecture;
+  career/leadership/adoption/management → Career; foundation/programming/engineering → Foundations;
+  otherwise it falls back to the episode's tags and topics. Name groups with one of those words so
+  resources land where a learner would look ("AI" must be a whole word, or "GenAI"), and check the
+  map in the browser.
 
 ```ts
 {
@@ -28,8 +36,15 @@ Every link must be real, current, and honestly labelled.
   url: "https://academy.claude.com/courses/claude-code-101",
   access: "Free",                                        // "Free" | "Free tier" | "Subscription"
   ref: "R3",                                             // optional curriculum label; renders "R3 / title"
+  level: "Beginner",                                     // optional: "All levels" | "Beginner" | "Intermediate" | "Advanced"
 }
 ```
+
+`level` feeds the learning map's difficulty filter; when omitted, it is guessed from the words
+beginner/intermediate/advanced in `provider` or the group label, else "Not specified".
+`showDuplicateUrl: true` keeps a second entry with an already-listed URL on the slides — use only when
+the two entries are genuinely different things at one address (EP005 uses it once); the learning map
+still shows the URL once.
 
 ## Selection rules
 
@@ -60,6 +75,7 @@ you have not seen resolve to the expected page.
 
 - Run `npx vitest run src/test/deck.test.ts` — it asserts every resource URL appears as a link.
 - Check the two resource slides in the browser (`?slide=resources-1`, `?slide=references`) for
-  wrapping titles.
+  wrapping titles, and the home page's Learning Maps section for the track each resource landed in.
+- `npx vitest run src/test/learning-map.test.ts` must still pass.
 - Changing resources changes the PDF content hash, so cached PDFs refresh automatically — no
   `DECK_DESIGN_VERSION` bump.

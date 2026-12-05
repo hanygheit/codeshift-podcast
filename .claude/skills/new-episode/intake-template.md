@@ -40,10 +40,12 @@ Do not guess dates, URLs, video IDs, names, numbers or quotes.
 - Paid tools mentioned (label `Subscription` or `Free tier` honestly):
 
 ## Poll
-- Needed? yes / no
+- Needed? yes / no — how many (each needs its own slide)?
+- Kind: opinion poll / challenge with right answers (single or multi-select) / re-vote of an earlier poll
+- Poll id (kebab-case, e.g. `agent-trust`; URL is `/vote/ep___/<id>`):
 - Question:
-- Options (2–6; label + one-line description):
-- Slug (`ep___-<topic>`):
+- Options (label each; for a challenge, which are correct and a one-line explanation per option):
+- Live duration if not 90 minutes (`durationMinutes`):
 
 ## Delivery
 - Branch name: `ep___/<short-slug>`
