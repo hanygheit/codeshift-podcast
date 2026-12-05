@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import ep003Polls from "@/content/polls/ep003";
 import ep005Polls from "@/content/polls/ep005";
+import ep006Polls from "@/content/polls/ep006";
 
 describe("episode poll definitions", () => {
   for (const [episode, polls] of [
     ["ep003", ep003Polls],
     ["ep005", ep005Polls],
+    ["ep006", ep006Polls],
   ] as const) {
     it(`${episode} uses valid, unique IDs and earlier comparisons`, () => {
       const seen = new Set<string>();

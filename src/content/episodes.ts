@@ -4,6 +4,7 @@ import type { Episode } from "./types";
 import { EP003 } from './ep003';
 import { EP004 } from "./ep004";
 import { EP005 } from "./ep005";
+import { EP006 } from "./ep006";
 
 /**
  * Editorial episode records. To add an episode, append a record here —
@@ -11,6 +12,7 @@ import { EP005 } from "./ep005";
  * Notes are editorial summaries, not verbatim transcripts.
  */
 export const EPISODES: Episode[] = [
+  EP006,
   EP005,
   EP004,
   EP003,
