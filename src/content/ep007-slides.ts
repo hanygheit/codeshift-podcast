@@ -32,29 +32,29 @@ export const EP007_BRIEF: BriefPage[] = [
   ),
   page(
     "uncle-bob",
-    "Who Is Uncle Bob? And What Did He Mean?",
+    "The Original Post: Robert C. Martin",
     "01 / THE QUESTION THAT STARTED IT ALL",
     [
-      { title: "Robert C. Martin", body: "Author of Clean Code and Clean Architecture." },
       {
-        title: "A lasting influence",
-        body: "A prominent advocate of SOLID, software craftsmanship and professional practice.",
+        title: "Robert C. Martin · @unclebobmartin",
+        body: "“I don’t review code written by agents. I measure things like test coverage, dependency structure, cyclomatic complexity, module sizes, mutation testing, etc.”",
       },
       {
-        title: "The provocation",
-        body: "“I don’t review code written by agents.”",
-        url: "https://x.com/unclebobmartin/status/2044114698451476492",
+        title: "What metrics can tell us",
+        body: "“Much can be inferred about the quality of the code from those metrics. The code itself I leave to the AI.”",
       },
       {
-        title: "Five signals in his post",
-        body: "Test coverage · dependency structure · cyclomatic complexity · module sizes · mutation testing.",
+        title: "The higher-level role",
+        body: "“Humans are slow at code. To get productivity we humans need to disengage from code and manage from a higher level.”",
       },
       {
-        title: "A broader shift",
-        body: "Manage software quality through measurable properties—not blind, unverified shipping.",
+        title: "Discuss the boundary",
+        body: "This is a proposal to shift review and management—not a claim that metrics guarantee correctness.",
       },
     ],
-    { takeaway: "The post challenges the review method; it does not endorse unverified code." },
+    {
+      takeaway: "Measure quality signals. Keep requirements, risk and accountability in view.",
+    },
   ),
   page(
     "review-before",
@@ -468,17 +468,34 @@ export const EP007_BRIEF: BriefPage[] = [
   ),
   page(
     "playbook-workflow",
-    "CodeShift’s Proposed Code Review 2.0 Playbook",
+    "Recommended Workflow: Defend the Outcome",
     "06 / THE PRACTICAL PLAYBOOK",
-    REVIEW_STEPS.map((step, index) => ({
-      title: `${String(index + 1).padStart(2, "0")} · ${step.title}`,
-      body: step.owner,
-    })),
+    [
+      {
+        title: "01 · DETAILED USER STORIES",
+        body: "AI drafts the stories. People verify rules, acceptance criteria and edge cases for coding and testing.",
+      },
+      {
+        title: "02 · AGENTIC CODING WORKFLOW",
+        body: "Humans approve the plan. One agent codes; a separate reviewer agent inspects every changed line.",
+      },
+      {
+        title: "03 · FULL-COVERAGE UNIT TESTING",
+        body: "Test changed branches and failure paths. Run the full suite before each PR; use mutation testing to find weak tests.",
+      },
+      {
+        title: "04 · ENFORCED QUALITY GATES",
+        body: "Check security, dependencies, complexity and architecture. Block merge if a required check fails.",
+      },
+      {
+        title: "05 · CODE DEFENSE · HUMAN",
+        body: "Why this design over a simpler one? What fails first at 10× load? Which critical paths need line-by-line human review?",
+      },
+    ],
     {
       subtitle:
-        "A proposal inspired by this discussion—not a framework authored or endorsed by Uncle Bob.",
-      takeaway:
-        "Fail a gate? Return to the owner, fix the evidence and re-review the new revision.",
+        "CodeShift’s recommendation, inspired by this discussion—not a framework authored or endorsed by Uncle Bob.",
+      takeaway: "Defend the decision. Own the outcome.",
     },
   ),
   page(
