@@ -254,6 +254,72 @@ function opening(d: Draw, slide: DeckSlide) {
   });
 }
 
+function originalPost(d: Draw, slide: DeckSlide) {
+  const top = bodyTop(slide) + 0.08;
+  const x = L;
+  const width = W;
+  const height = 4.35;
+  d.box(x, top, width, height, { fill: "panel", line: "border" });
+  d.box(x, top, 0.08, height, { fill: "primary", line: null, r: 0 });
+
+  d.text("ROBERT C. MARTIN  ·  @unclebobmartin", {
+    x: x + 0.3,
+    y: top + 0.22,
+    w: width - 0.6,
+    h: 0.34,
+    size: 18,
+    bold: true,
+    color: "teal",
+  });
+  d.text(slide.entries[0]!.body, {
+    x: x + 0.3,
+    y: top + 0.72,
+    w: width - 0.6,
+    h: 1.05,
+    size: 19,
+  });
+  d.text(slide.entries[1]!.body, {
+    x: x + 0.3,
+    y: top + 1.67,
+    w: width - 0.6,
+    h: 0.85,
+    size: 19,
+  });
+  d.text(slide.entries[2]!.body, {
+    x: x + 0.3,
+    y: top + 2.54,
+    w: width - 0.6,
+    h: 0.9,
+    size: 19,
+  });
+  d.text(slide.entries[3]!.body, {
+    x: x + 0.3,
+    y: top + 3.42,
+    w: width - 0.6,
+    h: 0.35,
+    size: 18,
+    bold: true,
+    color: "amber",
+  });
+  d.text("ORIGINAL POST · X · APRIL 14, 2026", {
+    x: x + 0.3,
+    y: top + 3.94,
+    w: width - 0.6,
+    h: 0.3,
+    size: 18,
+    mono: true,
+    color: "muted",
+  });
+  d.link(
+    "https://x.com/unclebobmartin/status/2044114698451476492",
+    "Original Robert C. Martin post on X",
+    x,
+    top,
+    width,
+    height,
+  );
+}
+
 function productivity(d: Draw, slide: DeckSlide) {
   const top = bodyTop(slide);
   const panelWidth = 6.05;
@@ -641,44 +707,72 @@ function reveal(d: Draw, slide: DeckSlide) {
 
 function playbookOverview(d: Draw, slide: DeckSlide) {
   const top = bodyTop(slide) + 0.1;
-  REVIEW_STEPS.forEach((step, index) => {
-    const column = index < 5 ? index : 9 - index;
-    const row = index < 5 ? 0 : 1;
-    const x = L + column * 2.52;
-    const y = top + row * 1.55;
-    const color = index < 2 || index > 7 ? "teal" : index < 5 ? "primary" : "amber";
-    d.box(x, y, 2.25, 1.15, { fill: "panel", line: color });
-    d.text(`${String(index + 1).padStart(2, "0")}`, {
-      x: x + 0.14,
-      y: y + 0.12,
-      w: 0.48,
-      h: 0.35,
-      size: 16,
+  const gap = 0.16;
+  const width = (W - gap) / 2;
+  const cardHeight = 1.38;
+  slide.entries.slice(0, 4).forEach((entry, index) => {
+    const x = L + (index % 2) * (width + gap);
+    const y = top + Math.floor(index / 2) * (cardHeight + gap);
+    const automated = index > 1;
+    const color = automated ? "primary" : "teal";
+    d.box(x, y, width, cardHeight, { fill: "panel", line: color });
+    d.text(entry.title, {
+      x: x + 0.2,
+      y: y + 0.14,
+      w: width - 0.4,
+      h: 0.32,
+      size: 18,
       bold: true,
       color,
     });
-    d.text(step.title, { x: x + 0.62, y: y + 0.12, w: 1.48, h: 0.58, size: 12, bold: true });
-    d.text(step.owner, { x: x + 0.14, y: y + 0.76, w: 1.98, h: 0.25, size: 10, color: "muted" });
+    d.text(automated ? "AUTOMATED" : "AI + HUMAN REVIEW", {
+      x: x + 0.2,
+      y: y + 0.54,
+      w: width - 0.4,
+      h: 0.28,
+      size: 18,
+      bold: true,
+      color: "muted",
+    });
+    d.text(entry.body, {
+      x: x + 0.2,
+      y: y + 0.88,
+      w: width - 0.4,
+      h: 0.42,
+      size: 18,
+      color: "foreground",
+    });
   });
-  d.line(
-    [
-      [12.4, top + 0.6],
-      [12.68, top + 0.6],
-      [12.68, top + 1.85],
-      [0.55, top + 1.85],
-      [0.55, top + 2.05],
-    ],
-    { color: "teal", width: 1 },
-  );
-  d.box(4.0, top + 3.45, 4.95, 0.9, { fill: "panel2", line: "amber" });
-  d.text("FAILED CHECK → FIX → RE-RUN → REVIEW NEW REVISION", {
-    x: 4.2,
-    y: top + 3.73,
-    w: 4.55,
-    h: 0.32,
-    size: 13,
+
+  const human = slide.entries[4]!;
+  const humanY = top + (cardHeight + gap) * 2;
+  d.box(L, humanY, W, 1.45, { fill: "panel2", line: "teal", lw: 1.5 });
+  d.text(human.title, {
+    x: L + 0.2,
+    y: humanY + 0.14,
+    w: 5.2,
+    h: 0.34,
+    size: 22,
     bold: true,
-    color: "amber",
+    color: "teal",
+  });
+  d.text(human.body, {
+    x: L + 0.2,
+    y: humanY + 0.58,
+    w: 8.4,
+    h: 0.72,
+    size: 18,
+    color: "foreground",
+  });
+  d.text("DEFEND THE DECISION.\nOWN THE OUTCOME.", {
+    x: 9.2,
+    y: humanY + 0.46,
+    w: 3.4,
+    h: 0.72,
+    size: 20,
+    bold: true,
+    color: "teal",
+    align: "center",
   });
 }
 
@@ -789,6 +883,7 @@ export function ep007PresentationNodes(slide: DeckSlide): Primitive[] {
   const d = new Draw();
 
   if (slide.id === "opening-question") opening(d, slide);
+  else if (slide.id === "uncle-bob") originalPost(d, slide);
   else if (slide.pollId) pollSlide(d, slide);
   else if (slide.id === "productivity-paradox") productivity(d, slide);
   else if (slide.id === "modernization") modernization(d, slide);

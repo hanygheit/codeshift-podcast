@@ -128,12 +128,29 @@ describe("EP007", () => {
     expect(REVIEW_STEPS).toHaveLength(10);
     expect(REVIEW_RISKS.map((risk) => risk.level)).toEqual(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
     expect(NEXT_PR_CHECKLIST).toHaveLength(10);
+    expect(text("playbook-workflow")).toContain("01 · DETAILED USER STORIES");
+    expect(text("playbook-workflow")).toContain("05 · CODE DEFENSE · HUMAN");
+    expect(text("playbook-workflow")).toContain("DEFEND THE DECISION.");
     expect(text("playbook-steps-1-5")).toContain("01 · Intent & specification");
     expect(text("playbook-steps-1-5")).toContain("05 · Structural quality");
     expect(text("playbook-steps-6-10")).toContain("06 · Independent AI review");
     expect(text("playbook-steps-6-10")).toContain("10 · Approval, release & monitoring");
     expect(text("next-pull-request")).toContain("Are requirements and exclusions unambiguous?");
     expect(text("review-responsibilities")).toContain("Product / domain expert");
+  });
+
+  it("shows the supplied original-post wording and links back to the source", () => {
+    expect(text("uncle-bob")).toContain("test coverage");
+    expect(text("uncle-bob")).toContain("The code itself I leave to the AI.");
+    expect(text("uncle-bob")).toContain("manage from a higher level.");
+    expect(text("uncle-bob")).toContain("metrics guarantee correctness");
+    expect(
+      slide("uncle-bob").nodes.some(
+        (node) =>
+          node.kind === "link" &&
+          node.url === "https://x.com/unclebobmartin/status/2044114698451476492",
+      ),
+    ).toBe(true);
   });
 
   it("links every curated reference and toolkit download in the deck", () => {
