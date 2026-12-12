@@ -9,6 +9,7 @@ import { ep004PresentationNodes } from "@/content/ep004-presentation";
 import { livePollSlideNodes } from "@/content/live-poll-slide";
 import { ep005PresentationNodes } from "@/content/ep005-presentation";
 import { ep006PresentationNodes } from "@/content/ep006-presentation";
+import { ep007PresentationNodes } from "@/content/ep007-presentation";
 import { spotTheBugsSlideNodes } from "@/content/ep005-bug-challenge-slide";
 
 export const SLIDE_WIDTH = 1920;
@@ -568,6 +569,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     if (ep.id === "ep004") s.nodes = ep004PresentationNodes(s);
     if (ep.id === "ep005") s.nodes = ep005PresentationNodes(s);
     if (ep.id === "ep006") s.nodes = ep006PresentationNodes(s);
+    if (ep.id === "ep007") s.nodes = ep007PresentationNodes(s);
     const poll = ep.livePolls?.[s.id];
     if (poll?.challenge === "spot-the-bugs")
       s.nodes = spotTheBugsSlideNodes(s, { index: i + 1, total: slides.length });
