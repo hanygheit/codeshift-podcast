@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add EP008 Business Analysis 2.0 episode, presentation and live poll definitions.
+- [ ] Verify EP008 links, poll connectivity and artwork on the published site.
+
 - [x] Add EP006 Inside the Design Review (Live Order Tracking): 45-slide presentation with the full Week 01 challenge and 24 episode live polls (no migration needed).
 - [ ] Verify the EP006 episode, slides, polls and PDF on the published site before the live.
 - [ ] Reduce the episode-page poll list refresh load for episodes with many polls (EP006 lists 24).
