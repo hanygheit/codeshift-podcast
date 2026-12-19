@@ -33,6 +33,7 @@ The editorial records currently define these episode pages. Dates are the schedu
 | EP005 — The Code Works. Is It Secure? Secure Coding in the AI Era | November 28, 2026 | [Summary & resources](/episodes/ep005) | [Watch](https://youtube.com/live/uZOfVM5zcSw) |
 | EP006 — Inside the Design Review: How Would You Build Live Order Tracking? | December 5, 2026 | [Summary & resources](/episodes/ep006) | [Watch](https://youtube.com/live/e8a-nKB8UcQ) |
 | EP007 — Code Review 2.0: Rethinking Code Review in the AI Era | December 12, 2026 | [Summary & resources](/episodes/ep007) | [Watch](https://youtube.com/live/VsPRogprlT8) |
+| EP008 — AI Can Write the Code. Can It Understand the Business? | December 19, 2026 | [Summary & resources](/episodes/ep008) | [Watch](https://youtube.com/live/hIy10Cne7rg) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
 
