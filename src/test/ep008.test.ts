@@ -9,7 +9,7 @@ describe("EP008", () => {
   const deck = buildDeck(EP008);
 
   it("registers the episode and its complete deck", () => {
-    expect(EPISODES[0]).toBe(EP008);
+    expect(EPISODES[1]).toBe(EP008);
     expect(EP008.youtubeVideoId).toBe("hIy10Cne7rg");
     expect(EP008.scheduledDate).toBe("2026-12-19");
     expect(EP008.durationMinutes).toBe(60);

@@ -34,8 +34,28 @@ The editorial records currently define these episode pages. Dates are the schedu
 | EP006 — Inside the Design Review: How Would You Build Live Order Tracking? | December 5, 2026 | [Summary & resources](/episodes/ep006) | [Watch](https://youtube.com/live/e8a-nKB8UcQ) |
 | EP007 — Code Review 2.0: Rethinking Code Review in the AI Era | December 12, 2026 | [Summary & resources](/episodes/ep007) | [Watch](https://youtube.com/live/VsPRogprlT8) |
 | EP008 — AI Can Write the Code. Can It Understand the Business? | December 19, 2026 | [Summary & resources](/episodes/ep008) | [Watch](https://youtube.com/live/hIy10Cne7rg) |
+| EP009 — The Code Is Done. Are We Ready to Go Live? | December 26, 2026 | [Summary & resources](/episodes/ep009) | [Watch Live](https://youtube.com/live/IRY9T3MclaE) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
+
+### EP009: The Agentic SDLC
+
+The 60-minute EP009 discussion is scheduled for **Saturday, December 26, 2026 at 7:00 PM Cairo
+time (UTC+2)** with guest Ahmed Abdelkader, **Business Analyst & Delivery Professional | Software
+Quality | Relationship Management**. It connects EP001–EP008 to independent testing, project
+delivery and production readiness. The supplied YouTube link is the scheduled live destination;
+this repository does not claim that a recording or transcript exists.
+
+- [Open the 34-slide presentation](/episodes/ep009/slides)
+- [Agentic SDLC reference: requirements to production](/ep009/agentic-sdlc-reference.md)
+- [Testing toolbox and role-based learning paths](/ep009/testing-toolbox.md)
+- [Agentic SDLC prompt library](/ep009/agentic-sdlc-prompts.md)
+- [Host run of show](/ep009/host-guide.md)
+- [Seven editable Markdown templates](/ep009/templates/ai-ready-user-story.md)
+- [Synthetic .NET transfer demonstration](/ep009/demo/README.md)
+
+EP009's transfer scenario is illustrative and uses no real financial service or data. Its live polls
+use the shared episode-poll system; they do not publish survey-quality research results.
 
 ### EP005 live challenge: Spot the Bugs
 
