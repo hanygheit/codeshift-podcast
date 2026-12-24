@@ -20,7 +20,7 @@ const text = (id: string) =>
 describe("EP007", () => {
   it("registers the editorial episode and complete 34-slide deck", () => {
     expect(EPISODES.filter((item) => item.slug === "ep007")).toHaveLength(1);
-    expect(EPISODES[1]?.id).toBe("ep007");
+    expect(EPISODES[2]?.id).toBe("ep007");
     expect(episode.scheduledDate).toBe("2026-12-12");
     expect(episode.durationMinutes).toBe(60);
     expect(episode.youtubeVideoId).toBe("VsPRogprlT8");

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, BookOpen, Youtube } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Youtube } from 'lucide-react';
 import { useEffect } from "react";
 import { EpisodePoll } from "@/components/episode-poll";
 import { EpisodeLivePollList } from "@/components/episode-live-poll-list";
@@ -79,8 +79,32 @@ function EpisodePage() {
           <p className="mt-4 leading-relaxed text-muted-foreground">{ep.description} {ep.summary}</p>
           <div className="mt-4 flex flex-wrap gap-2">{ep.topics.slice(0, 3).map(t => <Tag key={t}>{t}</Tag>)}</div>
           <div className="mt-6 flex flex-wrap gap-3" aria-label="Episode actions">
-            <Button asChild size="lg" className="bg-gradient-brand shadow-glow"><a href={ep.youtubeUrl} target="_blank" rel="noopener noreferrer"><Youtube /> Watch Episode</a></Button>
-            <Button asChild size="lg" variant="outline"><Link to="/episodes/$slug/slides" params={{ slug: ep.slug }} title="Presentation, lessons, action items, learning resources, references and downloadable PDF"><BookOpen /> {ep.presentationLabel ?? 'Summary & Resources'}</Link></Button>
+            <Button asChild size="lg" className="bg-gradient-brand shadow-glow">
+              <a href={ep.youtubeUrl} target="_blank" rel="noopener noreferrer">
+                <Youtube /> {ep.brief?.watchLabel ?? "Watch Episode"}
+              </a>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link
+                to="/episodes/$slug/slides"
+                params={{ slug: ep.slug }}
+                title="Presentation, lessons, action items, learning resources, references and downloadable PDF"
+              >
+                <BookOpen /> {ep.presentationLabel ?? 'Summary & Resources'}
+              </Link>
+            </Button>
+            {ep.reminderUrl && (
+              <Button asChild size="lg" variant="outline">
+                <a
+                  href={ep.reminderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open the YouTube event page to set a reminder"
+                >
+                  <Bell /> Set Reminder
+                </a>
+              </Button>
+            )}
           </div>
         </div>
         <img src={ep.thumbnail} alt={`CodeShift EP${pad(ep.number)} episode cover`} className="w-full max-w-sm justify-self-center rounded-xl border shadow-glow lg:max-w-none" />

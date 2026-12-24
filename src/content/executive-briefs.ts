@@ -3,6 +3,7 @@ import { EP005_BRIEF } from "./ep005-slides";
 import { EP006_BRIEF } from "./ep006-slides";
 import { EP007_BRIEF } from "./ep007-slides";
 import { EP008_BRIEF } from "./ep008-slides";
+import { EP009_BRIEF } from "./ep009-slides";
 
 /** Editorial condensation of the original episode notes; never a transcript. */
 export interface BriefPage {
@@ -25,6 +26,7 @@ export interface BriefPage {
 }
 
 export const EXECUTIVE_BRIEFS: Record<string, BriefPage[]> = {
+  ep009: EP009_BRIEF,
   ep008: EP008_BRIEF,
   ep007: EP007_BRIEF,
   ep006: EP006_BRIEF,

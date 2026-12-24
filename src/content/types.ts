@@ -91,6 +91,8 @@ export interface Episode {
   durationMinutes?: number;
   youtubeVideoId: string;
   youtubeUrl: string;
+  /** Optional link to the scheduled YouTube event so viewers can set a reminder. */
+  reminderUrl?: string;
   thumbnail: string;
   description: string;
   summary: string;

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add EP009 Software Testing 2.0, two live polls, the 34-slide deck, Agentic SDLC reference, downloadable templates, prompts and isolated transfer demo.
+- [ ] Verify EP009 presentation, PDF, poll connectivity and links on the published site before the live.
+
 - [x] Add EP008 Business Analysis 2.0 episode, presentation and live poll definitions.
 - [ ] Verify EP008 links, poll connectivity and artwork on the published site.
 
