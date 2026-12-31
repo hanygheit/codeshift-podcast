@@ -75,7 +75,7 @@ describe("shared presentation interactions", () => {
     fireEvent.click(contentsButton);
     const search = screen.getByRole("textbox", { name: "Search slide titles" });
     expect(document.activeElement).toBe(search);
-    expect(screen.getByRole("region", { name: "Presentation contents" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Presentation contents" })).toBeInTheDocument();
     fireEvent.change(search, { target: { value: "Harness Engineering" } });
     fireEvent.keyDown(search, { key: "ArrowRight" });
     expect(navigate).not.toHaveBeenCalled();
@@ -84,11 +84,11 @@ describe("shared presentation interactions", () => {
     fireEvent.change(search, { target: { value: "Vague Ask" } });
     fireEvent.click(screen.getByRole("button", { name: /Turn a Vague Ask/ }));
     expectSlide("task-definition");
-    expect(screen.queryByRole("region", { name: "Presentation contents" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Presentation contents" })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(contentsButton);
     fireEvent.click(contentsButton);
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
-    expect(screen.queryByRole("region", { name: "Presentation contents" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Presentation contents" })).not.toBeInTheDocument();
     expect(document.activeElement).toBe(contentsButton);
   });
 
@@ -103,6 +103,18 @@ describe("shared presentation interactions", () => {
     );
     render(<DeckPlayer ep={EP003} slideId="live-poll" />);
 
+    expect(screen.getAllByTestId("live-poll-panel")).toHaveLength(1);
+  });
+
+  it("allows switching between slide and reading views without duplicating poll panels", () => {
+    const view = render(<DeckPlayer ep={EP003} slideId="live-poll" />);
+    const shell = view.container.querySelector(".presentation-shell");
+    expect(shell).toHaveAttribute("data-reading", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Reading view" }));
+    expect(shell).toHaveAttribute("data-reading", "true");
+    expect(screen.getAllByTestId("live-poll-panel")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Slide view" }));
+    expect(shell).toHaveAttribute("data-reading", "false");
     expect(screen.getAllByTestId("live-poll-panel")).toHaveLength(1);
   });
 

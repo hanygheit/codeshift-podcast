@@ -29,8 +29,13 @@ export function Wordmark({ prominent = false }: { prominent?: boolean }) {
           <span className="font-display text-lg font-bold">
             Code<span className="text-gradient">Shift</span>
           </span>
-          <span aria-hidden="true" className="self-center h-3.5 w-px bg-border" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Podcast</span>
+          <span
+            aria-hidden="true"
+            className="hidden self-center h-3.5 w-px bg-border min-[400px]:block"
+          />
+          <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground min-[400px]:inline">
+            Podcast
+          </span>
         </span>
       ) : (
         <span className="font-display text-lg font-bold leading-none">
