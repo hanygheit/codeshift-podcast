@@ -102,6 +102,17 @@ describe("shared presentation rules", () => {
     expect(SLIDE_HEIGHT).toBe(1080);
     expect(SLIDE_WIDTH / SLIDE_HEIGHT).toBe(16 / 9);
   });
+  it("does not repeat the title on covers whose subtitle starts with the same title", () => {
+    for (const id of ["ep008", "ep009"]) {
+      const ep = EPISODES.find((episode) => episode.id === id);
+      if (!ep?.presentationCover) throw new Error(`Missing cover for ${id}`);
+      const texts = buildDeck(ep)[0]!
+        .nodes.filter((node) => node.kind === "text")
+        .map((node) => node.lines.join(" "));
+      expect(texts.filter((text) => text === ep.shortTitle)).toHaveLength(1);
+      expect(texts).toContain(ep.presentationCover.subtitle.split("\n").slice(1).join(" "));
+    }
+  });
   it("shows increasing presentation progress in the shared slide artwork", () => {
     const ep = EPISODES.find((episode) => episode.id === "ep009");
     if (!ep) throw new Error("EP009 missing");

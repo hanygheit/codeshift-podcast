@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
 import ep005Polls from "@/content/polls/ep005";
@@ -102,6 +102,16 @@ it("compares rounds and reveals one answer at a time after the live", async () =
   fireEvent.click(screen.getByText("Reveal next answer"));
   await waitFor(() => expect(screen.getByText("Explanation A")).toBeTruthy());
   expect(screen.queryByText("Explanation B")).toBeNull();
+});
+
+it("omits choices already drawn on the slide but keeps them in results", async () => {
+  render(<EpisodeLivePollPanel episodeId="ep003" pollId="round-2" overlay optionsDrawnOnSlide />);
+  await screen.findByAltText("Scan to vote");
+  await act(async () => fireEvent.click(await screen.findByText("📊 Show results")));
+  await screen.findByText("Choice A");
+  await act(async () => fireEvent.click(screen.getByText("Question")));
+  expect(screen.queryByText("Choice A")).toBeNull();
+  expect(screen.getByRole("link", { name: "/vote/ep003/round-2" })).toBeInTheDocument();
 });
 
 it("reveals EP005 answers one at a time through the reveal results control", async () => {

@@ -5,7 +5,15 @@ import { buildDeck } from "@/lib/deck-model";
 
 describe("shared live poll slide", () => {
   it("preserves the complete EP003 deck node output", () => {
-    const nodes = JSON.stringify(buildDeck(EP003).map((slide) => slide.nodes));
+    const nodes = JSON.stringify(
+      buildDeck(EP003).map((slide) => slide.nodes),
+      (key, value) =>
+        key === "ink" && value === "qr-background"
+          ? "foreground"
+          : key === "ink" && value === "qr-foreground"
+            ? "background"
+            : value,
+    );
     const digest = createHash("sha256").update(nodes).digest("hex");
     expect(digest).toBe("fa160360293e77cd9f1803329e011bb154961c60b086dbb45c590d42727c7b17");
   });

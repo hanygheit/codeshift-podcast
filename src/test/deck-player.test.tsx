@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { EP003 } from "@/content/ep003";
+import { EP005 } from "@/content/ep005";
+import { EP006 } from "@/content/ep006";
+import { EP007 } from "@/content/ep007";
 import { DeckPlayer } from "@/components/deck/deck-player";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -13,7 +16,9 @@ vi.mock("@/components/deck/download-pdf", () => ({
   DownloadPdfButton: () => <button>Download PDF</button>,
 }));
 vi.mock("@/components/episode-live-poll-panel", () => ({
-  EpisodeLivePollPanel: () => <div data-testid="live-poll-panel" />,
+  EpisodeLivePollPanel: ({ optionsDrawnOnSlide }: { optionsDrawnOnSlide?: boolean }) => (
+    <div data-testid="live-poll-panel" data-options-drawn={String(optionsDrawnOnSlide)} />
+  ),
 }));
 
 describe("shared presentation interactions", () => {
@@ -45,7 +50,7 @@ describe("shared presentation interactions", () => {
     stage.scrollTop = 300;
     view.rerender(<DeckPlayer ep={EP003} slideId="references" />);
     expect(stage.scrollTop).toBe(0);
-    expect(screen.getByText("Slide 17 / 17")).toBeInTheDocument();
+    expect(view.container.querySelector(".presentation-count")).toHaveTextContent("Slide 17 / 17");
     expect(screen.getByRole("slider")).toHaveValue("17");
     expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "7" } });
@@ -65,6 +70,7 @@ describe("shared presentation interactions", () => {
     navigate.mockClear();
     fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
     fireEvent.keyDown(screen.getByRole("button", { name: "Next slide" }), { key: " " });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Next slide" }), { key: "ArrowRight" });
     fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -92,6 +98,16 @@ describe("shared presentation interactions", () => {
     expect(document.activeElement).toBe(contentsButton);
   });
 
+  it("reports an empty contents search and does not force a dark theme", () => {
+    const view = render(<DeckPlayer ep={EP003} />);
+    expect(view.container.querySelector(".presentation-shell")).not.toHaveClass("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Contents" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search slide titles" }), {
+      target: { value: "no slide has this title" },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("No slides match your search.");
+  });
+
   it("mounts one live poll panel in the active reading layout", () => {
     vi.stubGlobal(
       "matchMedia",
@@ -116,6 +132,37 @@ describe("shared presentation interactions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Slide view" }));
     expect(shell).toHaveAttribute("data-reading", "false");
     expect(screen.getAllByTestId("live-poll-panel")).toHaveLength(1);
+  });
+
+  it("exposes the reading content and announces the current slide in slide view", () => {
+    render(<DeckPlayer ep={EP003} slideId="journey" />);
+    expect(screen.getByRole("article", { name: "Slide reading view" })).toHaveClass("sr-only");
+    expect(screen.getByText(/Slide 2 of 17:/)).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("includes the poll question and code in the semantic slide view", () => {
+    render(<DeckPlayer ep={EP005} slideId="poll-spot-the-bugs" />);
+    const article = screen.getByRole("article", { name: "Slide reading view" });
+    expect(article).toHaveTextContent("Select ALL the real security issues");
+    expect(article).toHaveTextContent("function getOrderSummary");
+    expect(screen.getByTestId("live-poll-panel")).toHaveAttribute("data-options-drawn", "false");
+  });
+
+  it("avoids repeating poll choices already visible outside the overlay", () => {
+    render(<DeckPlayer ep={EP003} slideId="live-poll" />);
+    expect(screen.getByTestId("live-poll-panel")).toHaveAttribute("data-options-drawn", "true");
+    expect(screen.getByRole("article", { name: "Slide reading view" })).toHaveTextContent(
+      "A — Suggest code only",
+    );
+  });
+
+  it("preserves poll option context and recognizes split choice labels", () => {
+    const view = render(<DeckPlayer ep={EP006} slideId="decision-ingest" />);
+    expect(screen.getByRole("article", { name: "Slide reading view" })).toHaveTextContent(
+      "The app sends each location as a normal REST request",
+    );
+    view.rerender(<DeckPlayer ep={EP007} slideId="review-before" />);
+    expect(screen.getByTestId("live-poll-panel")).toHaveAttribute("data-options-drawn", "true");
   });
 
   it("supports native fullscreen and restores the controls on exit", async () => {
@@ -155,8 +202,10 @@ describe("shared presentation interactions", () => {
     await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
     expect(root).toHaveClass("presentation-immersive");
     expect(warning).toHaveBeenCalledOnce();
+    screen.getByRole("button", { name: /Switch to (dark|light) theme/ }).focus();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(root).not.toHaveClass("presentation-immersive");
     expect(document.body.style.overflow).toBe("");
+    expect(screen.getByRole("button", { name: "Fullscreen" })).toHaveFocus();
   });
 });

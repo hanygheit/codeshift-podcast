@@ -12,7 +12,9 @@ function text(value: string, x: number, y: number, width: number, size: number):
 // Static QR modules use existing vector primitives, so SVG and PDF remain identical.
 function qrNodes(x: number, y: number, size: number, label: string, labelY: number): Primitive[] {
   const unit = size / qr.rows.length;
-  const nodes: Primitive[] = [{ kind: "rect", x, y, width: size, height: size, ink: "foreground" }];
+  const nodes: Primitive[] = [
+    { kind: "rect", x, y, width: size, height: size, ink: "qr-background" },
+  ];
   qr.rows.forEach((row, r) => {
     for (let c = 0; c < row.length; c++) {
       if (row[c] === "1")
@@ -22,7 +24,7 @@ function qrNodes(x: number, y: number, size: number, label: string, labelY: numb
           y: y + r * unit,
           width: unit,
           height: unit,
-          ink: "background",
+          ink: "qr-foreground",
         });
     }
   });

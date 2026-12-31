@@ -97,7 +97,7 @@ export function livePollSlideNodes(
   const qrX = 1376;
   const qrY = 374;
   const unit = qrSize / pollQr.rows.length;
-  nodes.push({ kind: "rect", x: qrX, y: qrY, width: qrSize, height: qrSize, ink: "foreground" });
+  nodes.push({ kind: "rect", x: qrX, y: qrY, width: qrSize, height: qrSize, ink: "qr-background" });
   pollQr.rows.forEach((row, r) => {
     for (let c = 0; c < row.length; c++)
       if (row[c] === "1")
@@ -107,7 +107,7 @@ export function livePollSlideNodes(
           y: qrY + r * unit,
           width: unit,
           height: unit,
-          ink: "background",
+          ink: "qr-foreground",
         });
   });
   nodes.push(

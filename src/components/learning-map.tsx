@@ -44,6 +44,7 @@ export function LearningMap() {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
 
   const visibleTracks = tracks
+    .map((track, index) => ({ ...track, number: index + 1 }))
     .filter((track) => activeTrack === ALL_TRACKS || track.id === activeTrack)
     .map((track) => ({
       ...track,
@@ -62,6 +63,17 @@ export function LearningMap() {
       ),
     }))
     .filter((track) => track.resources.length > 0);
+
+  const visibleResourceCount = visibleTracks.reduce(
+    (count, track) => count + track.resources.length,
+    0,
+  );
+  const hasFilters =
+    query.trim() !== "" ||
+    activeTrack !== ALL_TRACKS ||
+    activeTopic !== ALL_VALUES ||
+    activeTag !== ALL_VALUES ||
+    activeDifficulty !== ALL_VALUES;
 
   const clear = () => {
     setQuery("");
@@ -162,9 +174,20 @@ export function LearningMap() {
         </select>
       </div>
 
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground" role="status">
+          Showing {visibleResourceCount} of {freeResourceCount} free resources
+        </p>
+        {hasFilters && visibleTracks.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={clear}>
+            Reset learning map
+          </Button>
+        )}
+      </div>
+
       {visibleTracks.length > 0 ? (
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {visibleTracks.map((track, trackIndex) => (
+          {visibleTracks.map((track) => (
             <article
               key={track.id}
               className="card-lift overflow-hidden rounded-2xl border bg-card"
@@ -173,7 +196,7 @@ export function LearningMap() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-teal">
-                      Learning path {String(trackIndex + 1).padStart(2, "0")}
+                      Learning path {String(track.number).padStart(2, "0")}
                     </p>
                     <h3 className="mt-1 text-lg font-bold">{track.title}</h3>
                   </div>

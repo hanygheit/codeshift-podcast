@@ -30,7 +30,9 @@ export type Ink =
   | "amber"
   | "violet"
   | "rose"
-  | "green";
+  | "green"
+  | "qr-background"
+  | "qr-foreground";
 export type Primitive =
   | {
       kind: "text";
@@ -174,9 +176,19 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
   if (s.layout === "cover" && ep.presentationCover) {
     // Live-conversation backdrop: title + hook on the left, human-led workflow on the right.
     const cover = ep.presentationCover;
+    const subtitleLines = cover.subtitle.split("\n");
+    const repeatsTitle =
+      subtitleLines[0]?.trim().toLowerCase() === ep.shortTitle.trim().toLowerCase();
+    const subtitle = repeatsTitle ? subtitleLines.slice(1).join("\n") : cover.subtitle;
+    const titleSize = repeatsTitle
+      ? Math.max(
+          80,
+          Math.min(104, Math.floor((1000 / measureText(ep.shortTitle, 104, "title")) * 104)),
+        )
+      : 104;
     let y = 196;
-    y += text(ep.shortTitle, 56, y, 1000, 104, "title") + 10;
-    y += text(cover.subtitle, 56, y, 1000, 46, "body", "muted");
+    y += text(ep.shortTitle, 56, y, 1000, titleSize, "title") + 10;
+    if (subtitle) y += text(subtitle, 56, y, 1000, 46, "body", "muted");
     rect(56, y + 44, 120, 6, "teal");
     const hook = cover.question.split(/(?<=[.?!])\s+/);
     const hookTop = y + 92,
@@ -238,7 +250,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
       "muted",
     );
     rect(56, 844, 760, 88, "primary");
-    text("Watch Full Episode >", 90, 863, 692, 40, "title");
+    text("Watch Full Episode >", 90, 863, 692, 40, "title", "background");
     link(ep.youtubeUrl, "Watch Full Episode", 56, 844, 760, 88);
     if (s.image)
       nodes.push({ kind: "image", x: 1110, y: 285, width: 754, height: 480, src: s.image });
