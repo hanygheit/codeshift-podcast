@@ -31,8 +31,9 @@ import { SpotTheBugsReadingAnswers, SpotTheBugsReadingCode } from "./spot-the-bu
 import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
 import { getEpisodePoll } from "@/content/polls";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/site";
 
-const READING_VIEW_QUERY = "(max-width: 900px) and (orientation: portrait)";
+const READING_VIEW_QUERY = "(max-width: 900px) and (orientation: portrait), (max-height: 500px)";
 
 function subscribeToReadingView(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -68,6 +69,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const touch = useRef<{ x: number; y: number } | null>(null);
   const contentsButton = useRef<HTMLButtonElement>(null);
   const contentsSearch = useRef<HTMLInputElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const fullscreenTheme = useRef<HTMLSpanElement>(null);
   const hadContentsOpen = useRef(false);
   const readingViewport = useSyncExternalStore(
     subscribeToReadingView,
@@ -81,6 +84,10 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const [fallback, setFallback] = useState(false);
   const [nativePending, setNativePending] = useState(false);
   const reading = readingOverride ?? readingViewport;
+  const restoreFullscreenThemeFocus = useCallback(() => {
+    if (fullscreenTheme.current?.contains(document.activeElement))
+      fullscreenButton.current?.focus();
+  }, []);
   const go = useCallback(
     (n: number) => {
       const next = slides[boundedSlide(n, total)];
@@ -100,16 +107,20 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") {
         if (contents) setContents(false);
-        else setFallback(false);
+        else {
+          restoreFullscreenThemeFocus();
+          setFallback(false);
+        }
         return;
       }
       if (
         target instanceof Element &&
-        target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')
+        target.closest(
+          'input,textarea,select,button,a,[role="button"],[contenteditable]:not([contenteditable="false"])',
+        )
       )
         return;
       if (contents) return;
-      if (e.key === " " && target instanceof Element && target.closest("button,a")) return;
       if (["ArrowRight", " ", "PageDown"].includes(e.key)) {
         e.preventDefault();
         go(index + 1);
@@ -129,17 +140,18 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [go, index, total, contents]);
+  }, [go, index, total, contents, restoreFullscreenThemeFocus]);
   useEffect(() => {
     const changed = () => {
       const active = document.fullscreenElement === root.current;
+      if (!active) restoreFullscreenThemeFocus();
       setFullscreen(active);
       setNativePending(false);
       if (!active) setFallback(false);
     };
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
-  }, []);
+  }, [restoreFullscreenThemeFocus]);
   useEffect(() => {
     if (slide)
       document.title = `${index + 1}/${total} — ${slide.title} · CodeShift EP${pad(ep.number)}`;
@@ -191,16 +203,38 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   if (!slide) return null;
   const livePoll = ep.livePolls?.[slide.id];
   const definition = slide.pollId ? getEpisodePoll(ep.id, slide.pollId) : undefined;
+  const visiblePollText = slide.nodes.flatMap((node) =>
+    node.kind === "text" && node.x + node.width <= 1920 * 0.655
+      ? [node.lines.join(" ").trim().toLowerCase()]
+      : [],
+  );
+  const optionsDrawnOnSlide = Boolean(
+    definition?.options.length &&
+    definition.options.every((option) =>
+      visiblePollText.some(
+        (text) =>
+          text.includes(option.label.toLowerCase()) ||
+          (/^[a-z]$/.test(option.id) &&
+            (text.startsWith(`${option.id} —`) || text.startsWith(`${option.id}.`))),
+      ),
+    ),
+  );
   const resourceIndex = slides.findIndex((s) => s.part === "resources");
+  const pollEntryDetails = slide.pollId ? slide.entries.filter((entry) => entry.body.trim()) : [];
   const select = (n: number) => {
     go(n);
     setContents(false);
   };
+  const matchesSearch = (s: (typeof slides)[number]) =>
+    [s.title, s.section, ...s.entries.flatMap((e) => [e.title, e.body, e.meta ?? ""])]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
   return (
     <div
       ref={root}
       data-reading={reading}
-      className={`dark presentation-shell ${immersive ? "presentation-immersive" : ""}`}
+      className={`presentation-shell ${immersive ? "presentation-immersive" : ""}`}
     >
       <div className="presentation-toolbar flex items-center gap-2 border-b px-3 md:px-5">
         <Button asChild variant="ghost" size="sm">
@@ -217,16 +251,20 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           onClick={() => setContents(!contents)}
           aria-expanded={contents}
           aria-controls="presentation-contents"
+          aria-label="Contents"
         >
-          <List /> Contents
+          <List /> <span className="hidden md:inline">Contents</span>
         </Button>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => setReadingOverride(!reading)}
           aria-controls="presentation-stage"
+          aria-label={reading ? "Slide view" : "Reading view"}
+          title={reading ? "Slide view" : "Reading view"}
         >
-          {reading ? "Slide view" : "Reading view"}
+          <BookOpen />
+          <span className="hidden md:inline">{reading ? "Slide view" : "Reading view"}</span>
         </Button>
         {resourceIndex >= 0 && (
           <Button
@@ -235,6 +273,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             onClick={() => select(resourceIndex)}
             aria-label="Jump to resources"
             title="Jump to resources"
+            className="hidden md:inline-flex"
           >
             <BookOpen />
             <span className="hidden lg:inline">Resources</span>
@@ -246,7 +285,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         >
           {slide.title}
         </span>
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="hidden md:inline-flex">
           <a
             href={ep.youtubeUrl}
             target="_blank"
@@ -259,12 +298,14 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </a>
         </Button>
         <span
-          className="presentation-count ml-auto whitespace-nowrap font-mono text-xs sm:text-sm"
-          aria-live="polite"
+          className={`presentation-count ml-auto whitespace-nowrap font-mono text-xs sm:text-sm ${immersive ? "hidden sm:inline" : ""}`}
+          aria-hidden="true"
         >
-          Slide {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+          <span className="hidden md:inline">Slide </span>
+          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
         <Button
+          ref={fullscreenButton}
           variant="ghost"
           size="icon"
           onClick={toggleFullscreen}
@@ -273,8 +314,16 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         >
           {immersive ? <Minimize2 /> : <Maximize2 />}
         </Button>
+        {immersive && (
+          <span ref={fullscreenTheme}>
+            <ThemeToggle />
+          </span>
+        )}
         <DownloadPdfButton ep={ep} />
       </div>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        Slide {index + 1} of {total}: {slide.title}
+      </p>
       <main
         id="presentation-stage"
         ref={stage}
@@ -297,7 +346,6 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1));
         }}
       >
-        {!reading && <h1 className="sr-only">{slide.title}</h1>}
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
@@ -307,6 +355,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 episodeId={ep.id}
                 pollId={slide.pollId}
                 overlay
+                optionsDrawnOnSlide={optionsDrawnOnSlide}
                 fallbackOptions={slide.entries.map((entry) => entry.title)}
               />
             ) : (
@@ -321,7 +370,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </Scaled>
         </div>
         <article
-          className="presentation-reading w-full self-start px-5 py-7"
+          className={reading ? "presentation-reading w-full self-start px-5 py-7" : "sr-only"}
           aria-label="Slide reading view"
         >
           <p className="eyebrow">
@@ -329,7 +378,11 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </p>
           <h1 className="mt-3 text-2xl font-semibold leading-tight">{slide.title}</h1>
           {slide.image && (
-            <img src={slide.image} alt="Episode cover" className="mt-5 w-full rounded-md" />
+            <img
+              src={slide.image}
+              alt={slide.layout === "cover" ? "Episode cover" : `${slide.title} diagram`}
+              className="mt-5 w-full rounded-md"
+            />
           )}
           {slide.subtitle && (
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{slide.subtitle}</p>
@@ -352,6 +405,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                       href={e.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      tabIndex={reading ? undefined : -1}
                       className="block min-h-11 text-lg font-semibold text-teal"
                     >
                       {e.title} ↗
@@ -366,6 +420,33 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 </div>
               ))}
             </div>
+          )}
+          {pollEntryDetails.length > 0 && (
+            <div className="mt-6 divide-y">
+              {pollEntryDetails.map((entry, n) => (
+                <div key={n} className="py-4">
+                  <h2 className="font-semibold">{entry.title}</h2>
+                  <p className="mt-2 whitespace-pre-line text-muted-foreground">{entry.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {!reading && definition && (
+            <section>
+              <h2>{definition.question}</h2>
+              {definition.code && (
+                <pre>
+                  <code>{definition.code.join("\n")}</code>
+                </pre>
+              )}
+              {optionsDrawnOnSlide && pollEntryDetails.length < definition.options.length && (
+                <ul>
+                  {definition.options.map((option) => (
+                    <li key={option.id}>{option.label}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
           {reading && slide.pollId ? (
             <EpisodeLivePollPanel
@@ -407,7 +488,12 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 {formatDate(ep.scheduledDate)} · Hany Saad &amp; Ahmed Mamdoh
               </p>
               <Button asChild className="mt-5">
-                <a href={ep.youtubeUrl} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={ep.youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={reading ? undefined : -1}
+                >
                   Watch Episode ↗
                 </a>
               </Button>
@@ -452,6 +538,14 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 </Button>
               )}
             </div>
+            <a
+              href={ep.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary underline"
+            >
+              <Play className="h-4 w-4" /> Watch episode
+            </a>
             <input
               ref={contentsSearch}
               aria-label="Search slide titles"
@@ -460,6 +554,11 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               onChange={(e) => setQuery(e.target.value)}
               className="mt-4 h-10 w-full rounded-md border bg-background px-3 text-sm"
             />
+            {!slides.some(matchesSearch) && (
+              <p className="mt-4 text-sm text-muted-foreground" role="status">
+                No slides match your search.
+              </p>
+            )}
             {(["summary", "resources"] as const).map((part) => (
               <section key={part} className="mt-5">
                 <h3 className="border-b pb-2 font-mono text-xs uppercase text-teal">
@@ -467,15 +566,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 </h3>
                 <ol className="mt-2 space-y-1">
                   {slides.map((s, n) =>
-                    s.part === part &&
-                    [
-                      s.title,
-                      s.section,
-                      ...s.entries.flatMap((e) => [e.title, e.body, e.meta ?? ""]),
-                    ]
-                      .join(" ")
-                      .toLowerCase()
-                      .includes(query.toLowerCase()) ? (
+                    s.part === part && matchesSearch(s) ? (
                       <li key={s.id}>
                         <Button
                           variant={n === index ? "secondary" : "ghost"}

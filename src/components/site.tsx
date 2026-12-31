@@ -1,11 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Facebook, Linkedin, Menu, Moon, Sun, X, Youtube } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { SITE, HOSTS } from "@/content/site";
 import logoAsset from "@/assets/codeshift-logo.png.asset.json";
 import itiSupport from "@/assets/iti-support.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { toggleTheme } from "@/lib/theme";
+import { currentTheme, subscribeToTheme, toggleTheme } from "@/lib/theme";
 
 export function SupportBadge({ className = "w-28 p-2", imgClassName = "h-auto w-full" }: { className?: string; imgClassName?: string }) {
   return (
@@ -74,15 +74,16 @@ function NavItem({ n, className, activeClass, onNavigate }: { n: (typeof nav)[nu
   );
 }
 
-/** Light/dark switch. Stateless: the icon follows the `dark` class on <html>, so SSR and hydration agree. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const dark = useSyncExternalStore(subscribeToTheme, currentTheme, () => "light") === "dark";
+  const label = dark ? "Switch to light theme" : "Switch to dark theme";
   return (
     <Button
       variant="ghost"
       size="icon"
       className={className}
-      aria-label="Switch between light and dark theme"
-      title="Switch theme"
+      aria-label={label}
+      title={label}
       onClick={toggleTheme}
     >
       <Moon className="h-5 w-5 dark:hidden" />

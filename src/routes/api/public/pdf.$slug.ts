@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { getEpisode } from '@/content/episodes';
-import { contentVersion, PDF_SOURCE_ORIGIN, pdfFilename } from '@/lib/pdf';
+import { pdfCacheKey, PDF_SOURCE_ORIGIN, pdfFilename } from '@/lib/pdf';
 import { readPdfCache, writePdfCache } from '@/lib/pdf-cache.server';
 
 const memory = new Map<string, Uint8Array>();
@@ -9,7 +9,9 @@ export const Route = createFileRoute('/api/public/pdf/$slug')({
   server: { handlers: { GET: async ({ params, request }) => {
     const ep = getEpisode(params.slug);
     if (!ep) return Response.json({ error: 'Unknown episode' }, { status: 404 });
-    const key = `${ep.slug}/${contentVersion(ep)}`;
+    const theme = new URL(request.url).searchParams.get('theme') ?? 'light';
+    if (theme !== 'light' && theme !== 'dark') return Response.json({ error: 'Invalid theme' }, { status: 400 });
+    const key = pdfCacheKey(ep, theme);
     const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
     const cacheKey = new Request(`${PDF_SOURCE_ORIGIN}/__pdf-cache/${key}`);
      const cached = await readPdfCache(cache, cacheKey);
@@ -19,7 +21,7 @@ export const Route = createFileRoute('/api/public/pdf/$slug')({
       if (!data) {
         let job = pending.get(key);
         if (!job) {
-          job = import('@/lib/deck-pdf.server').then(m => m.generateDeckPdf(ep));
+          job = import('@/lib/deck-pdf.server').then(m => m.generateDeckPdf(ep, theme));
           pending.set(key, job);
         }
         try { data = await job; } finally { pending.delete(key); }

@@ -5,16 +5,18 @@ import imageData from '@/assets/deck-pdf-images.json';
 import { buildDeck, SLIDE_HEIGHT, SLIDE_WIDTH, type Ink } from './deck-model';
 import type { Episode } from '@/content/types';
 import designTokens from '@/styles.css?raw';
+import type { DeckTheme } from './pdf';
 
 /** Read the very same canonical design tokens used by SVG, without a second palette. */
-function colorFor(ink: Ink) {
-  const match = designTokens.match(new RegExp(`--deck-${ink}:\\s*rgb\\((\\d+) (\\d+) (\\d+)\\)`));
+function colorFor(ink: Ink, theme: DeckTheme) {
+  const scope = designTokens.match(theme === 'dark' ? /\.dark\s*\{([^}]*)\}/ : /:root\s*\{([^}]*)\}/)?.[1];
+  const match = scope?.match(new RegExp(`--deck-${ink}:\\s*rgb\\((\\d+) (\\d+) (\\d+)\\)`));
   if (!match) throw new Error('Missing presentation color token');
   return rgb(Number(match[1]) / 255, Number(match[2]) / 255, Number(match[3]) / 255);
 }
 const bytes = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 
-export async function generateDeckPdf(ep: Episode): Promise<Uint8Array> {
+export async function generateDeckPdf(ep: Episode, theme: DeckTheme = 'light'): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(`CodeShift EP${String(ep.number).padStart(3, '0')} — ${ep.title}`);
@@ -60,15 +62,15 @@ export async function generateDeckPdf(ep: Episode): Promise<Uint8Array> {
         page.drawSvgPath(node.d, {
           x: node.tx ?? 0, y: SLIDE_HEIGHT - (node.ty ?? 0),
           ...(node.scale ? { scale: node.scale } : {}),
-          ...(node.fill ? { color: colorFor(node.fill) } : {}),
-          ...(node.stroke ? { borderColor: colorFor(node.stroke), borderWidth: node.strokeWidth ?? 2 } : {}),
+          ...(node.fill ? { color: colorFor(node.fill, theme) } : {}),
+          ...(node.stroke ? { borderColor: colorFor(node.stroke, theme), borderWidth: node.strokeWidth ?? 2 } : {}),
           ...(node.dash ? { borderDashArray: node.dash } : {}),
           ...(node.round ? { borderLineCap: LineCapStyle.Round } : {}),
           ...(node.opacity !== undefined ? { opacity: node.opacity, borderOpacity: node.opacity } : {}),
         });
         continue;
       }
-      const color = colorFor(node.ink);
+      const color = colorFor(node.ink, theme);
       if (node.kind === 'rect') page.drawRectangle({ x: node.x, y: SLIDE_HEIGHT - node.y - node.height, width: node.width, height: node.height, color });
       else node.lines.forEach((line, i) => page.drawText(line, { x: node.x, y: SLIDE_HEIGHT - node.y - node.size * .8 - i * node.size * 1.3, size: node.size, font: fonts[node.font], color }));
     }

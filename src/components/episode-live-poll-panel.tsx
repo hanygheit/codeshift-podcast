@@ -27,6 +27,7 @@ export function EpisodeLivePollPanel({
   fallbackOptions = [],
   fallbackCode,
   fallbackQuestion,
+  optionsDrawnOnSlide = false,
   liveRefreshMs = LIVE_REFRESH_MS,
   idleRefreshMs = IDLE_REFRESH_MS,
 }: {
@@ -38,6 +39,7 @@ export function EpisodeLivePollPanel({
   fallbackOptions?: string[];
   fallbackCode?: string[] | undefined;
   fallbackQuestion?: string | undefined;
+  optionsDrawnOnSlide?: boolean;
   liveRefreshMs?: number;
   idleRefreshMs?: number;
 }) {
@@ -281,6 +283,7 @@ export function EpisodeLivePollPanel({
         {error && <p role="alert">{error}</p>}
         {!poll ? (
           <>
+            {!reconnecting && <p role="status">Loading poll…</p>}
             {showCode && fallbackQuestion && (
               <p className="my-3 font-semibold">{fallbackQuestion}</p>
             )}
@@ -293,31 +296,24 @@ export function EpisodeLivePollPanel({
                 </code>
               </pre>
             )}
-            {reconnecting && (
-              <div className="my-2 flex items-center gap-2">
-                {qr && (
-                  <img
-                    src={qr}
-                    alt="Scan to vote"
-                    className={
-                      overlay
-                        ? view === "question"
-                          ? "w-[34%] bg-white"
-                          : "w-[22%] bg-white"
-                        : "w-32 max-w-[25%] bg-white"
-                    }
-                  />
-                )}
-                <a href={voteUrl} className="break-all underline">
-                  {voteUrl}
-                </a>
-              </div>
-            )}
-            {fallbackOptions.map((option) => (
-              <p className="mt-2" key={option}>
-                {option}
-              </p>
-            ))}
+            <div className="my-2 flex items-center gap-2">
+              {qr && (
+                <img
+                  src={qr}
+                  alt="Scan to vote"
+                  className={overlay ? "w-[34%] bg-white" : "w-32 max-w-[25%] bg-white"}
+                />
+              )}
+              <a href={voteUrl} className="break-all underline">
+                {voteUrl}
+              </a>
+            </div>
+            {!optionsDrawnOnSlide &&
+              fallbackOptions.map((option) => (
+                <p className="mt-2" key={option}>
+                  {option}
+                </p>
+              ))}
           </>
         ) : (
           <>
@@ -331,26 +327,25 @@ export function EpisodeLivePollPanel({
                 </code>
               </pre>
             )}
-            {snapshot.state.status === "open" ? (
-              <div className="my-2 flex items-center gap-2 animate-in fade-in duration-700">
-                {qr && (
-                  <img
-                    src={qr}
-                    alt="Scan to vote"
-                    className={
-                      overlay
-                        ? view === "question"
-                          ? "w-[34%] bg-white"
-                          : "w-[22%] bg-white"
-                        : "w-32 max-w-[25%] bg-white"
-                    }
-                  />
-                )}
-                <a href={voteUrl} className="break-all underline">
-                  {voteUrl}
-                </a>
-              </div>
-            ) : (
+            <div className="my-2 flex items-center gap-2 animate-in fade-in duration-700">
+              {qr && (
+                <img
+                  src={qr}
+                  alt="Scan to vote"
+                  className={
+                    overlay
+                      ? view === "question"
+                        ? "w-[34%] bg-white"
+                        : "w-[22%] bg-white"
+                      : "w-32 max-w-[25%] bg-white"
+                  }
+                />
+              )}
+              <a href={voteUrl} className="break-all underline">
+                {voteUrl}
+              </a>
+            </div>
+            {snapshot.state.status !== "open" && (
               <p className="my-3">
                 {snapshot.state.status === "paused" ? "Voting paused" : "🐞 Voting opens soon…"}
               </p>
@@ -380,6 +375,7 @@ export function EpisodeLivePollPanel({
               </div>
             )}
             {view === "question" &&
+              !optionsDrawnOnSlide &&
               poll.options.map((option) => (
                 <p className="mt-2" key={option.id}>
                   {option.label}

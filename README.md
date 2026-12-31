@@ -15,8 +15,8 @@ Each conversation is paired with an episode page, an editorial summary, practica
 - Browse editorial episodes alongside eligible public CodeShift recordings discovered on YouTube. YouTube-only recordings link to the video; they do not get an editorial episode page automatically.
 - Read episode summaries, key takeaways, and action items, then follow curated resources and references.
 - Open responsive, fullscreen-friendly presentations. Slide position is URL-driven, so links can be shared and browser Back preserves navigation.
-- Use the presentation's reading view on any screen, or present the vector slides in a focused dark workspace.
-- Download presentation PDFs generated on the server from the same slide model as the on-site presentation. PDFs include selectable text and linked references.
+- Use the presentation's reading view on any screen, or present vector slides in the site's selected light or dark theme.
+- Download presentation PDFs generated on the server from the same slide model and selected theme as the on-site presentation. PDFs include selectable text and linked references.
 - Search by keyword, episode number, or topic; filter by topic, audience, or year; sort results and navigate paginated lists.
 - Use the site on desktop and mobile, including an adaptive reading layout for presentation content on portrait phones.
 - Run reusable anonymous audience polls at `/poll`, manage polls at `/admin/polls`, and display protected live results at `/polls/<slug>/results`.
@@ -173,7 +173,7 @@ New episode slides generate their own QR for `/vote/<episode>/<poll>`.
 2. Add presentation content to the record. The current content model supports an executive brief or the legacy declarative slide format; shared templates use the episode's editorial content.
 3. Add reusable curated resources to `src/content/resources.ts` and reference them from the episode. Episode-specific brief resource groups can also provide presentation references.
 4. Add the record to `EPISODES` in `src/content/episodes.ts`, directly or by importing an episode module such as `src/content/ep003.ts`. The archive and episode routes are generated from this list.
-5. Visit `/episodes/<slug>` and `/episodes/<slug>/slides`. The PDF download uses the same canonical deck model at `/api/public/pdf/<slug>`; no separate PDF layout or browser-print step is needed.
+5. Visit `/episodes/<slug>` and `/episodes/<slug>/slides`. The PDF download uses the same canonical deck model at `/api/public/pdf/<slug>`; `theme=light` or `theme=dark` selects the palette and cache variant. No separate PDF layout or browser-print step is needed.
 
 YouTube-discovered recordings can appear in the archive without an editorial record. Add an editorial record only when the episode page, summary, and presentation content are ready.
 
