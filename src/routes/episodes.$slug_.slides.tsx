@@ -5,12 +5,14 @@ import { DeckPlayer, ExportDeck } from "@/components/deck/deck-player";
 import { SiteHeader } from "@/components/site";
 import { getEpisode, pad } from "@/content/episodes";
 import { recordLastEpisode } from "@/lib/episode-progress";
+import { PresenterView } from "@/components/deck/presenter-view";
 
 export const Route = createFileRoute("/episodes/$slug_/slides")({
   validateSearch: z.object({
     slide: z.string().optional().catch(undefined),
     export: z.coerce.number().optional().catch(undefined),
     notice: z.string().optional().catch(undefined),
+    presenter: z.coerce.boolean().optional().catch(undefined),
   }),
   loader: ({ params }) => {
     const ep = getEpisode(params.slug);
@@ -49,6 +51,16 @@ function Slides() {
     if (episodeId) recordLastEpisode(episodeId);
   }, [episodeId]);
   if (!ep) return null;
+  if (s.presenter) {
+    return (
+      <div className="min-h-screen">
+        <div className="presentation-site-header">
+          <SiteHeader />
+        </div>
+        <PresenterView ep={ep} slideId={s.slide ?? undefined} />
+      </div>
+    );
+  }
   if (s.export) return <ExportDeck ep={ep} />;
   return (
     <div className="min-h-screen">

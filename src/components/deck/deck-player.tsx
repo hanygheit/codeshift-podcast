@@ -157,6 +157,31 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       document.title = `${index + 1}/${total} — ${slide.title} · CodeShift EP${pad(ep.number)}`;
   }, [slide, index, total, ep.number]);
   useEffect(() => {
+    if (typeof BroadcastChannel === "undefined" || !slide) return;
+    const channelName = `codeshift-presentation:${ep.id}`;
+    const channel = new BroadcastChannel(channelName);
+    channel.postMessage(slide.id);
+    channel.close();
+  }, [slide, ep.id]);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channelName = `codeshift-presentation:${ep.id}`;
+    const channel = new BroadcastChannel(channelName);
+    channel.addEventListener("message", (event: MessageEvent<string>) => {
+      if (!event.data) return;
+      const next = slides.find((item) => item.id === event.data);
+      if (next && next.id !== slide?.id) {
+        void navigate({
+          to: "/episodes/$slug/slides",
+          params: { slug: ep.slug },
+          search: { slide: next.id },
+          resetScroll: false,
+        });
+      }
+    });
+    return () => channel.close();
+  }, [ep.id, ep.slug, navigate, slide?.id, slides]);
+  useEffect(() => {
     if (stage.current) stage.current.scrollTop = 0;
   }, [slide?.id]);
   useEffect(() => {

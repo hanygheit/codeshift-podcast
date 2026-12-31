@@ -5,6 +5,7 @@ import ep006Polls from "@/content/polls/ep006";
 import ep007Polls from "@/content/polls/ep007";
 import ep008Polls from "@/content/polls/ep008";
 import ep009Polls from "@/content/polls/ep009";
+import ep010Polls from "@/content/polls/ep010";
 
 describe("episode poll definitions", () => {
   for (const [episode, polls] of [
@@ -14,6 +15,7 @@ describe("episode poll definitions", () => {
     ["ep007", ep007Polls],
     ["ep008", ep008Polls],
     ["ep009", ep009Polls],
+    ["ep010", ep010Polls],
   ] as const) {
     it(`${episode} uses valid, unique IDs and earlier comparisons`, () => {
       const seen = new Set<string>();
