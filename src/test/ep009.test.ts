@@ -10,7 +10,7 @@ describe("EP009", () => {
   const deck = buildDeck(EP009);
 
   it("registers the scheduled episode and 34-slide presentation", () => {
-    expect(EPISODES[0]).toBe(EP009);
+    expect(EPISODES[1]).toBe(EP009);
     expect(EP009.title).toBe("The Code Is Done. Are We Ready to Go Live?");
     expect(EP009.scheduledDate).toBe("2026-12-26");
     expect(EP009.durationMinutes).toBe(60);

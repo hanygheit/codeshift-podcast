@@ -19,7 +19,7 @@ describe("App routing", () => {
 
     expect(router.matchRoutes("/learning").at(-1)?.routeId).toBe("/learning");
   });
-  it.each(["ep001", "ep002", "ep003", "ep004", "ep005", "ep006", "ep007", "ep008", "ep009"])(
+  it.each(["ep001", "ep002", "ep003", "ep004", "ep005", "ep006", "ep007", "ep008", "ep009", "ep010"])(
     "preserves episode and presentation routes for %s",
     (slug) => {
       const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });

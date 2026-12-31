@@ -46,3 +46,5 @@
 - [x] Home: Upcoming Episode (YouTube) + Explore Episodes
 - [x] Upcoming Episode live data — corrected personal-channel mismatch to the verified CodeShift Podcast channel; live API and homepage verified.
 - [x] ITI support badge: compact beneath hero CTAs within left column; existing footer acknowledgment retained.
+- [ ] Build EP010 2027 software engineer roadmap, evidence timeline and two live polls.
+- [ ] Verify EP010 presentation, PDF, poll connectivity and 31 December 2026 evidence sources before the live.

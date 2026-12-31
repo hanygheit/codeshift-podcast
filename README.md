@@ -35,6 +35,7 @@ The editorial records currently define these episode pages. Dates are the schedu
 | EP006 — Inside the Design Review: How Would You Build Live Order Tracking? | December 5, 2026 | [Summary & resources](/episodes/ep006) | [Watch](https://youtube.com/live/e8a-nKB8UcQ) |
 | EP007 — Code Review 2.0: Rethinking Code Review in the AI Era | December 12, 2026 | [Summary & resources](/episodes/ep007) | [Watch](https://youtube.com/live/VsPRogprlT8) |
 | EP008 — AI Can Write the Code. Can It Understand the Business? | December 19, 2026 | [Summary & resources](/episodes/ep008) | [Watch](https://youtube.com/live/hIy10Cne7rg) |
+| EP010 — The 2027 Software Engineer: New Rules, New Skills, New Opportunities | January 2, 2027 | [Summary & resources](/episodes/ep010) | [Watch Live](https://youtube.com/live/S9jv0GSSDUo) |
 | EP009 — The Code Is Done. Are We Ready to Go Live? | December 26, 2026 | [Summary & resources](/episodes/ep009) | [Watch Live](https://youtube.com/live/IRY9T3MclaE) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
