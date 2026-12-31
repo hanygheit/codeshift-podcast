@@ -90,14 +90,7 @@ export interface DeckSlide {
   image?: string;
   /** `canvas` renders the shared frame and title only; an episode module draws the body. */
   layout?:
-    | "cover"
-    | "statement"
-    | "comparison"
-    | "matrix"
-    | "flow"
-    | "map"
-    | "directory"
-    | "canvas";
+    "cover" | "statement" | "comparison" | "matrix" | "flow" | "map" | "directory" | "canvas";
   takeaway?: string;
   cards?: boolean;
   emphasis?: number;
@@ -133,6 +126,19 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
   const nodes: Primitive[] = [];
   const rect = (x: number, y: number, width: number, height: number, ink: Ink) =>
     nodes.push({ kind: "rect", x, y, width, height, ink });
+  const panel = (x: number, y: number, width: number, height: number, ink: Ink = "panel") => {
+    const r = Math.min(20, width / 2, height / 2);
+    const k = r * 0.55228475;
+    nodes.push({
+      kind: "path",
+      x,
+      y,
+      width,
+      height,
+      fill: ink,
+      d: `M${x + r} ${y}L${x + width - r} ${y}C${x + width - r + k} ${y} ${x + width} ${y + r - k} ${x + width} ${y + r}L${x + width} ${y + height - r}C${x + width} ${y + height - r + k} ${x + width - r + k} ${y + height} ${x + width - r} ${y + height}L${x + r} ${y + height}C${x + r - k} ${y + height} ${x} ${y + height - r + k} ${x} ${y + height - r}L${x} ${y + r}C${x} ${y + r - k} ${x + r - k} ${y} ${x + r} ${y}Z`,
+    });
+  };
   const text = (
     value: string,
     x: number,
@@ -149,6 +155,8 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
   const link = (url: string, label: string, x: number, y: number, width: number, height: number) =>
     nodes.push({ kind: "link", url, label, x, y, width, height });
   rect(0, 0, 1920, 1080, "background");
+  rect(0, 0, 1920, 100, "panel");
+  rect(0, 0, 8, 100, "teal");
   nodes.push({ kind: "image", x: 56, y: 26, width: 54, height: 54, src: logo.url });
   text(`CodeShift / EP${pad(ep.number)}`, 130, 36, 850, 26, "mono", "muted");
   text(
@@ -161,7 +169,8 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
     "teal",
   );
   rect(56, 100, 1808, 2, "border");
-  text(s.section.toUpperCase(), 56, 128, 1808, 26, "mono", "teal");
+  rect(56, 128, 5, 28, "teal");
+  text(s.section.toUpperCase(), 78, 128, 1786, 26, "mono", "teal");
   if (s.layout === "cover" && ep.presentationCover) {
     // Live-conversation backdrop: title + hook on the left, human-led workflow on the right.
     const cover = ep.presentationCover;
@@ -172,12 +181,12 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
     const hook = cover.question.split(/(?<=[.?!])\s+/);
     const hookTop = y + 92,
       hookHeight = hook.length * 78 + 64;
-    rect(56, hookTop, 1010, hookHeight, "panel");
+    panel(56, hookTop, 1010, hookHeight);
     rect(56, hookTop, 8, hookHeight, "teal");
     hook.forEach((line, i) =>
       text(line, 104, hookTop + 38 + i * 78, 940, 60, "title", i ? "teal" : "foreground"),
     );
-    rect(1120, 210, 2, 716, "border");
+    panel(1140, 190, 724, 760);
     const railX = 1190,
       rowTop = (i: number) => 214 + i * 168,
       mid = (i: number) => rowTop(i) + 64;
@@ -191,7 +200,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
       if (stage.agent) {
         // Delegated work runs inside a bounded box, branching off the engineer's rail.
         rect(railX, c - 2, x - railX, 4, "primary");
-        rect(x, top - 14, 1864 - x, 156, "panel");
+        panel(x, top - 14, 1864 - x, 156, "panel2");
         rect(x, top - 14, 1864 - x, 6, "primary");
         [120, 76, 144, 96].forEach((w, n) =>
           rect(1696 + (n % 2) * 24, top + 30 + n * 26, w, 10, n === 2 ? "primary" : "border"),
@@ -290,7 +299,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
       if (s.takeaway) {
         const height = wrapText(s.takeaway, 1704, 34, "title").length * 34 * 1.3 + 36;
         bottom -= height + 24;
-        rect(56, bottom + 24, 1808, height, "panel");
+        panel(56, bottom + 24, 1808, height);
         rect(56, bottom + 24, 6, height, "teal");
         text(s.takeaway, 88, bottom + 42, 1704, 34, "title", "teal");
       }
@@ -330,7 +339,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
               x = 56 + col * (width + gap),
               y = start + row * (height + gap);
             const accent = i === s.emphasis ? "teal" : "primary";
-            rect(x, y, width, height, "panel");
+            panel(x, y, width, height);
             rect(x, y, width, 6, accent);
             if (rows > 1) {
               text(String(i + 1).padStart(2, "0"), x + 20, y + 24, 70, 32, "mono", "teal");
@@ -373,7 +382,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
             y = start + Math.floor(i / columns) * (height + 36);
           const inset = s.cards ? 24 : 0,
             contentWidth = width - inset * 2;
-          if (s.cards) rect(x, y, width, height, "panel");
+          if (s.cards) panel(x, y, width, height);
           rect(
             x,
             y,
@@ -390,6 +399,7 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
             "title",
             i === s.emphasis ? "teal" : "foreground",
           );
+          rect(56, 992, 1808, 1, "border");
           text(
             e.body,
             x + inset,
@@ -423,7 +433,8 @@ function layoutSlide(s: DeckSlide, ep: Episode, index: number, total: number): P
     "mono",
     "muted",
   );
-  rect(0, 1074, 1920, 6, "primary");
+  rect(0, 1074, 1920, 6, "border");
+  rect(0, 1074, (1920 * (index + 1)) / total, 6, "teal");
   return nodes;
 }
 export function buildDeck(ep: Episode): DeckSlide[] {
@@ -444,17 +455,17 @@ export function buildDeck(ep: Episode): DeckSlide[] {
   });
   const pages = EXECUTIVE_BRIEFS[ep.id];
   const addPage = ({ last: _last, ...p }: BriefPage) =>
-      add({
-        ...p,
-        part: "summary",
-        entries:
-          p.layout === "map"
-            ? (ep.brief?.packages ?? []).map((e) => ({
-                title: `${e.id} / ${e.name.replace(" — Optional", "")}${e.id === "P06" ? " (Optional)" : ""}`,
-                body: e.outcome,
-              }))
-            : p.entries,
-      });
+    add({
+      ...p,
+      part: "summary",
+      entries:
+        p.layout === "map"
+          ? (ep.brief?.packages ?? []).map((e) => ({
+              title: `${e.id} / ${e.name.replace(" — Optional", "")}${e.id === "P06" ? " (Optional)" : ""}`,
+              body: e.outcome,
+            }))
+          : p.entries,
+    });
   if (pages) pages.filter((p) => !p.last).forEach(addPage);
   else {
     add({

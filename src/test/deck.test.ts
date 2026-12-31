@@ -102,6 +102,21 @@ describe("shared presentation rules", () => {
     expect(SLIDE_HEIGHT).toBe(1080);
     expect(SLIDE_WIDTH / SLIDE_HEIGHT).toBe(16 / 9);
   });
+  it("shows increasing presentation progress in the shared slide artwork", () => {
+    const ep = EPISODES.find((episode) => episode.id === "ep009");
+    if (!ep) throw new Error("EP009 missing");
+    const deck = buildDeck(ep);
+    const progress = (index: number) =>
+      deck[index]?.nodes.find(
+        (node) => node.kind === "rect" && node.y === 1074 && node.ink === "teal",
+      );
+    const first = progress(0);
+    const second = progress(1);
+    if (first?.kind !== "rect" || second?.kind !== "rect") throw new Error("Progress missing");
+    expect(first.width).toBeGreaterThan(0);
+    expect(second.width).toBeGreaterThan(first.width);
+    expect(second.width).toBeLessThan(SLIDE_WIDTH);
+  });
   it("never navigates before first or after last slide", () => {
     expect(boundedSlide(-1, 18)).toBe(0);
     expect(boundedSlide(18, 18)).toBe(17);

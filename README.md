@@ -15,6 +15,7 @@ Each conversation is paired with an episode page, an editorial summary, practica
 - Browse editorial episodes alongside eligible public CodeShift recordings discovered on YouTube. YouTube-only recordings link to the video; they do not get an editorial episode page automatically.
 - Read episode summaries, key takeaways, and action items, then follow curated resources and references.
 - Open responsive, fullscreen-friendly presentations. Slide position is URL-driven, so links can be shared and browser Back preserves navigation.
+- Use the presentation's reading view on any screen, or present the vector slides in a focused dark workspace.
 - Download presentation PDFs generated on the server from the same slide model as the on-site presentation. PDFs include selectable text and linked references.
 - Search by keyword, episode number, or topic; filter by topic, audience, or year; sort results and navigate paginated lists.
 - Use the site on desktop and mobile, including an adaptive reading layout for presentation content on portrait phones.
