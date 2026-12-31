@@ -1,6 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRight, BookOpen, Youtube } from "lucide-react";
-import { ContinueEpisode } from "@/components/continue-episode";
 import { UpcomingEpisode } from "@/components/upcoming-episode";
 import { EPISODES, formatDate, pad } from "@/content/episodes";
 import { archiveSearchSchema } from "@/lib/archive";
@@ -72,7 +71,6 @@ function Home() {
       </section>
 
       <UpcomingEpisode />
-      <ContinueEpisode />
 
       <section id="explore" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-12">
         <div className="mb-5 flex items-end justify-between gap-4">

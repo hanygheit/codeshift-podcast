@@ -1,10 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
-import { useEffect } from "react";
 import { DeckPlayer, ExportDeck } from "@/components/deck/deck-player";
 import { SiteHeader } from "@/components/site";
 import { getEpisode, pad } from "@/content/episodes";
-import { recordLastEpisode } from "@/lib/episode-progress";
 import { PresenterView } from "@/components/deck/presenter-view";
 
 export const Route = createFileRoute("/episodes/$slug_/slides")({
@@ -46,10 +44,6 @@ function Slides() {
   const { slug } = Route.useLoaderData();
   const s = Route.useSearch();
   const ep = getEpisode(slug);
-  const episodeId = ep?.id;
-  useEffect(() => {
-    if (episodeId) recordLastEpisode(episodeId);
-  }, [episodeId]);
   if (!ep) return null;
   if (s.presenter) {
     return (
