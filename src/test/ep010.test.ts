@@ -13,7 +13,7 @@ describe("EP010", () => {
   it("registers the 2027 episode and complete presentation", () => {
     expect(EPISODES[0]).toBe(EP010);
     expect(EP010.scheduledDate).toBe("2027-01-02");
-    expect(EP010.youtubeVideoId).toBe("PENDING_EP010");
+    expect(EP010.youtubeVideoId).toBe("S9jv0GSSDUo");
     expect(EP010.audienceLevels).toEqual([
       "Students",
       "Juniors",

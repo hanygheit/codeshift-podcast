@@ -25,18 +25,18 @@ Each conversation is paired with an episode page, an editorial summary, practica
 
 The editorial records currently define these episode pages. Dates are the scheduled dates in the content; each YouTube link is the configured live/replay URL, not a guarantee that a replay is available.
 
-| Episode | Scheduled date | Episode page | YouTube |
-| --- | --- | --- | --- |
-| EP001 — If AI Can Write the Code, What Should Developers Learn Now? | October 17, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep001) | [Watch](https://www.youtube.com/live/bJTXs9y39Lw) |
-| EP002 — The New Developer Playbook: What to Learn in the AI Era | October 24, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep002) | [Watch](https://www.youtube.com/live/CohumEwctE4) |
-| EP003 — From Prompt to Pull Request: Working with AI Coding Agents | October 31, 2026 | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep003) | [Watch](https://youtube.com/live/u114p0sd86I) |
-| EP004 — Inside Software Architecture: How Real Systems Work | November 14, 2026 | [Summary & resources](/episodes/ep004) | [Watch via episode](/episodes/ep004) |
-| EP005 — The Code Works. Is It Secure? Secure Coding in the AI Era | November 28, 2026 | [Summary & resources](/episodes/ep005) | [Watch](https://youtube.com/live/uZOfVM5zcSw) |
-| EP006 — Inside the Design Review: How Would You Build Live Order Tracking? | December 5, 2026 | [Summary & resources](/episodes/ep006) | [Watch](https://youtube.com/live/e8a-nKB8UcQ) |
-| EP007 — Code Review 2.0: Rethinking Code Review in the AI Era | December 12, 2026 | [Summary & resources](/episodes/ep007) | [Watch](https://youtube.com/live/VsPRogprlT8) |
-| EP008 — AI Can Write the Code. Can It Understand the Business? | December 19, 2026 | [Summary & resources](/episodes/ep008) | [Watch](https://youtube.com/live/hIy10Cne7rg) |
-| EP010 — The 2027 Software Engineer: New Rules, New Skills, New Opportunities | January 2, 2027 | [Summary & resources](/episodes/ep010) | [Watch Live](https://youtube.com/live/PENDING_EP010) |
-| EP009 — The Code Is Done. Are We Ready to Go Live? | December 26, 2026 | [Summary & resources](/episodes/ep009) | [Watch Live](https://youtube.com/live/IRY9T3MclaE) |
+| Episode                                                                      | Scheduled date    | Episode page                                                                | YouTube                                            |
+| ---------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------- |
+| EP001 — If AI Can Write the Code, What Should Developers Learn Now?          | October 17, 2026  | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep001) | [Watch](https://www.youtube.com/live/bJTXs9y39Lw)  |
+| EP002 — The New Developer Playbook: What to Learn in the AI Era              | October 24, 2026  | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep002) | [Watch](https://www.youtube.com/live/CohumEwctE4)  |
+| EP003 — From Prompt to Pull Request: Working with AI Coding Agents           | October 31, 2026  | [Summary & resources](https://codeshift-podcast.lovable.app/episodes/ep003) | [Watch](https://youtube.com/live/u114p0sd86I)      |
+| EP004 — Inside Software Architecture: How Real Systems Work                  | November 14, 2026 | [Summary & resources](/episodes/ep004)                                      | [Watch via episode](/episodes/ep004)               |
+| EP005 — The Code Works. Is It Secure? Secure Coding in the AI Era            | November 28, 2026 | [Summary & resources](/episodes/ep005)                                      | [Watch](https://youtube.com/live/uZOfVM5zcSw)      |
+| EP006 — Inside the Design Review: How Would You Build Live Order Tracking?   | December 5, 2026  | [Summary & resources](/episodes/ep006)                                      | [Watch](https://youtube.com/live/e8a-nKB8UcQ)      |
+| EP007 — Code Review 2.0: Rethinking Code Review in the AI Era                | December 12, 2026 | [Summary & resources](/episodes/ep007)                                      | [Watch](https://youtube.com/live/VsPRogprlT8)      |
+| EP008 — AI Can Write the Code. Can It Understand the Business?               | December 19, 2026 | [Summary & resources](/episodes/ep008)                                      | [Watch](https://youtube.com/live/hIy10Cne7rg)      |
+| EP010 — The 2027 Software Engineer: New Rules, New Skills, New Opportunities | January 2, 2027   | [Summary & resources](/episodes/ep010)                                      | [Watch Live](https://youtube.com/live/S9jv0GSSDUo) |
+| EP009 — The Code Is Done. Are We Ready to Go Live?                           | December 26, 2026 | [Summary & resources](/episodes/ep009)                                      | [Watch Live](https://youtube.com/live/IRY9T3MclaE) |
 
 Each editorial presentation is available at `/episodes/<slug>/slides`; for example, [EP003 presentation](https://codeshift-podcast.lovable.app/episodes/ep003/slides). Dates and episode content are maintained in the repository.
 
@@ -141,11 +141,11 @@ bun run preview
 
 ## Configuration
 
-| Variable | Requirement | Purpose |
-| --- | --- | --- |
-| `YOUTUBE_API_KEY` | Optional | Enables server-side upcoming-broadcast lookup and completed-recording discovery. Without it, those dynamic YouTube results are unconfigured; editorial episodes remain available. |
-| `YOUTUBE_PLAYLIST_ID` | Optional | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.” |
-| `YOUTUBE_CHANNEL_ID` | Optional | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source. |
+| Variable              | Requirement | Purpose                                                                                                                                                                           |
+| --------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `YOUTUBE_API_KEY`     | Optional    | Enables server-side upcoming-broadcast lookup and completed-recording discovery. Without it, those dynamic YouTube results are unconfigured; editorial episodes remain available. |
+| `YOUTUBE_PLAYLIST_ID` | Optional    | Selects the playlist for completed-recording discovery. If unset, the integration checks the configured channel's uploads and filters titles for “CodeShift.”                     |
+| `YOUTUBE_CHANNEL_ID`  | Optional    | Overrides the channel used for completed-recording discovery when no playlist is set. Upcoming-broadcast lookup uses the CodeShift channel ID defined in source.                  |
 
 The earlier `/polls/<slug>` implementation for unmigrated historical polls uses the migrations in
 `supabase/migrations/` and the deployment's server-side Supabase connection. Its legacy host
@@ -159,11 +159,11 @@ values and sign in again; old host sessions are invalidated. Voter-cookie signin
 an existing `POLL_VOTE_SECRET` for compatibility, otherwise deriving its key from the server
 connection; this is not a host credential.
 
-| Variable | Requirement | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | Required for legacy polls | Existing Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Required for legacy polls | Server-only database access; never expose as a `VITE_` variable |
-| `HOST_ADMIN_PIN` | Required for legacy host access | Server-only PIN of at least four digits, no default |
+| Variable                    | Requirement                     | Purpose                                                         |
+| --------------------------- | ------------------------------- | --------------------------------------------------------------- |
+| `SUPABASE_URL`              | Required for legacy polls       | Existing Supabase project URL                                   |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for legacy polls       | Server-only database access; never expose as a `VITE_` variable |
+| `HOST_ADMIN_PIN`            | Required for legacy host access | Server-only PIN of at least four digits, no default             |
 
 The permanent QR in `public/poll-qr.svg` still targets `/poll`, which lists open episode polls.
 New episode slides generate their own QR for `/vote/<episode>/<poll>`.

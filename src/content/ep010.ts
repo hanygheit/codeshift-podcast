@@ -7,10 +7,10 @@ export const EP010: Episode = {
   title: "The 2027 Software Engineer: New Rules, New Skills, New Opportunities",
   shortTitle: "The 2027 Software Engineer",
   scheduledDate: "2027-01-02",
-  youtubeVideoId: "PENDING_EP010",
-  youtubeUrl: "https://youtube.com/live/PENDING_EP010",
-  reminderUrl: "https://youtube.com/live/PENDING_EP010",
-  thumbnail: "https://i.ytimg.com/vi/PENDING_EP010/maxresdefault.jpg",
+  youtubeVideoId: "S9jv0GSSDUo",
+  youtubeUrl: "https://youtube.com/live/S9jv0GSSDUo",
+  reminderUrl: "https://youtube.com/live/S9jv0GSSDUo",
+  thumbnail: "https://i.ytimg.com/vi/S9jv0GSSDUo/maxresdefault.jpg",
   description:
     "A 10th Episode Special on what changed in 2026, how engineering roles are evolving, and what software engineers should learn to prepare for 2027.",
   summary:
