@@ -52,7 +52,9 @@ function Slides() {
   if (s.export) return <ExportDeck ep={ep} />;
   return (
     <div className="min-h-screen">
-      <SiteHeader />
+      <div className="presentation-site-header">
+        <SiteHeader />
+      </div>
       {s.notice === "poll-host-moved" && (
         <p className="p-3 text-center" role="status">Poll host controls have moved to the presentation slide.</p>
       )}

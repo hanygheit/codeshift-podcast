@@ -170,7 +170,8 @@ export function EpisodeLivePollPanel({
       setBusy(false);
     }
   }
-  const button = "rounded border border-current px-2 py-1 hover:opacity-70 disabled:opacity-50";
+  const button =
+    "rounded-md border border-current px-2 py-1 font-semibold hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
   return (
     <>
       {slideCode &&
@@ -207,7 +208,7 @@ export function EpisodeLivePollPanel({
         aria-label="Episode poll controls and results"
         className={
           overlay
-            ? "absolute overflow-auto bg-[var(--deck-background)] p-[0.6%] text-[var(--deck-foreground)]"
+            ? "absolute overflow-auto rounded-xl border border-[var(--deck-border)] bg-[var(--deck-panel)] p-[1.2%] text-[var(--deck-foreground)] shadow-xl"
             : "mt-4 rounded-lg border p-4"
         }
         style={
@@ -223,6 +224,11 @@ export function EpisodeLivePollPanel({
             : undefined
         }
       >
+        {overlay && (
+          <p className="mb-2 font-mono uppercase tracking-wider text-[var(--deck-teal)]">
+            Live poll
+          </p>
+        )}
         {hostControls && (
           <button
             className={button}

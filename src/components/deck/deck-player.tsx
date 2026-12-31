@@ -200,7 +200,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     <div
       ref={root}
       data-reading={reading}
-      className={`presentation-shell ${immersive ? "presentation-immersive" : ""}`}
+      className={`dark presentation-shell ${immersive ? "presentation-immersive" : ""}`}
     >
       <div className="presentation-toolbar flex items-center gap-2 border-b px-3 md:px-5">
         <Button asChild variant="ghost" size="sm">
@@ -241,7 +241,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </Button>
         )}
         <span
-          className="hidden min-w-0 max-w-[18rem] truncate text-sm font-medium xl:inline"
+          className="presentation-current-title hidden min-w-0 max-w-[18rem] truncate text-sm font-medium xl:inline"
           title={slide.title}
         >
           {slide.title}
@@ -258,7 +258,10 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             <span className="hidden lg:inline">Watch</span>
           </a>
         </Button>
-        <span className="ml-auto whitespace-nowrap font-mono text-xs sm:text-sm" aria-live="polite">
+        <span
+          className="presentation-count ml-auto whitespace-nowrap font-mono text-xs sm:text-sm"
+          aria-live="polite"
+        >
           Slide {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </span>
         <Button
@@ -504,7 +507,10 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-      <div className="presentation-navigation flex shrink-0 items-center justify-center gap-4 border-t px-4 py-2">
+      <nav
+        aria-label="Slide navigation"
+        className="presentation-navigation flex shrink-0 items-center justify-center gap-4 border-t px-4 py-2"
+      >
         <div
           className="presentation-progress"
           role="progressbar"
@@ -548,7 +554,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         >
           <ChevronRight />
         </Button>
-      </div>
+      </nav>
     </div>
   );
 }

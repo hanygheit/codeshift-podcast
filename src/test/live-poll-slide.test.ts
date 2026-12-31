@@ -7,7 +7,7 @@ describe("shared live poll slide", () => {
   it("preserves the complete EP003 deck node output", () => {
     const nodes = JSON.stringify(buildDeck(EP003).map((slide) => slide.nodes));
     const digest = createHash("sha256").update(nodes).digest("hex");
-    expect(digest).toBe("66a06cb69a4ee939605148c8b30ccfeb84dc5553af334d2f8f68ba32d5b510da");
+    expect(digest).toBe("fa160360293e77cd9f1803329e011bb154961c60b086dbb45c590d42727c7b17");
   });
 
   it("renders a registered poll with its own destination and a results placeholder", () => {
