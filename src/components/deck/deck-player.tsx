@@ -10,7 +10,15 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { Episode } from "@/content/types";
 import { formatDate, pad } from "@/content/episodes";
 import { boundedSlide, slideIndex } from "@/lib/deck-model";
@@ -22,6 +30,23 @@ import { SpotTheBugsReadingAnswers, SpotTheBugsReadingCode } from "./spot-the-bu
 import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
 import { getEpisodePoll } from "@/content/polls";
 import { Button } from "@/components/ui/button";
+
+const READING_VIEW_QUERY = "(max-width: 700px) and (orientation: portrait)";
+
+function subscribeToReadingView(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const media = window.matchMedia(READING_VIEW_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isReadingViewport() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(READING_VIEW_QUERY).matches
+  );
+}
 
 export function Scaled({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -40,6 +65,14 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const contentsButton = useRef<HTMLButtonElement>(null);
+  const contentsSearch = useRef<HTMLInputElement>(null);
+  const hadContentsOpen = useRef(false);
+  const readingViewport = useSyncExternalStore(
+    subscribeToReadingView,
+    isReadingViewport,
+    () => false,
+  );
   const [contents, setContents] = useState(false);
   const [query, setQuery] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
@@ -112,6 +145,15 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     if (stage.current) stage.current.scrollTop = 0;
   }, [slide?.id]);
   useEffect(() => {
+    if (contents) {
+      hadContentsOpen.current = true;
+      contentsSearch.current?.focus();
+    } else if (hadContentsOpen.current) {
+      hadContentsOpen.current = false;
+      contentsButton.current?.focus();
+    }
+  }, [contents]);
+  useEffect(() => {
     if (!fallback) return;
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -162,10 +204,12 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           </Link>
         </Button>
         <Button
+          ref={contentsButton}
           variant="ghost"
           size="sm"
           onClick={() => setContents(!contents)}
           aria-expanded={contents}
+          aria-controls="presentation-contents"
         >
           <List /> Contents
         </Button>
@@ -237,7 +281,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
-            {slide.pollId ? (
+            {!readingViewport && slide.pollId ? (
               <EpisodeLivePollPanel
                 key={slide.id}
                 episodeId={ep.id}
@@ -246,6 +290,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 fallbackOptions={slide.entries.map((entry) => entry.title)}
               />
             ) : (
+              !readingViewport &&
               livePoll &&
               (livePoll.challenge === "spot-the-bugs" ? (
                 <SpotTheBugsResults key={slide.id} {...livePoll} />
@@ -302,7 +347,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               ))}
             </div>
           )}
-          {slide.pollId ? (
+          {readingViewport && slide.pollId ? (
             <EpisodeLivePollPanel
               key={slide.id}
               episodeId={ep.id}
@@ -313,6 +358,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               fallbackOptions={slide.entries.map((entry) => entry.title)}
             />
           ) : (
+            readingViewport &&
             livePoll && (
               <div className="mt-5 flex flex-col gap-3">
                 <a href="https://codeshift-podcast.lovable.app/poll" className="text-teal">
@@ -350,7 +396,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         </article>
         {contents && (
           <aside
-            role="dialog"
+            id="presentation-contents"
+            role="region"
             aria-label="Presentation contents"
             className="presentation-contents absolute inset-y-0 left-0 z-30 w-full max-w-md overflow-y-auto border-r bg-popover p-4 shadow-glow"
           >
@@ -376,6 +423,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               )}
             </div>
             <input
+              ref={contentsSearch}
               aria-label="Search slide titles"
               placeholder="Search contents…"
               value={query}
@@ -402,6 +450,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                         <Button
                           variant={n === index ? "secondary" : "ghost"}
                           onClick={() => select(n)}
+                          aria-current={n === index ? "page" : undefined}
                           className="h-auto w-full justify-start gap-3 whitespace-normal py-3 text-left"
                         >
                           <span className="hidden w-20 shrink-0 sm:block" aria-hidden="true">

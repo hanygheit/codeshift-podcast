@@ -14,6 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("matches the dedicated learning page", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/learning").at(-1)?.routeId).toBe("/learning");
+  });
   it.each(["ep001", "ep002", "ep003", "ep004", "ep005", "ep006", "ep007", "ep008", "ep009"])(
     "preserves episode and presentation routes for %s",
     (slug) => {

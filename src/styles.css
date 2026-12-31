@@ -238,6 +238,7 @@
 .deck-slide { display: block; letter-spacing: 0; }
 .deck-scaled > svg { width: 100%; height: 100%; }
 .deck-link-target:hover { stroke: var(--deck-teal); stroke-width: 3px; }
+.deck-slide a:focus-visible .deck-link-target { stroke: var(--deck-teal); stroke-width: 5px; }
 .presentation-shell { height: calc(100dvh - 72px); min-height: 360px; display: flex; flex-direction: column; background: var(--background); }
 .presentation-toolbar { min-height: 48px; flex-shrink: 0; }
 .presentation-stage { overflow: hidden; padding: 4px 8px; container-type: size; }

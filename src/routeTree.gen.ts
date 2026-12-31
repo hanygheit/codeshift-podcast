@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as LearningRouteImport } from './routes/learning'
 import { Route as PollRouteImport } from './routes/poll'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminPollsRouteImport } from './routes/admin.polls'
@@ -32,6 +33,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearningRoute = LearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PollRoute = PollRouteImport.update({
@@ -98,6 +104,7 @@ const ApiPublicPdfSlugRoute = ApiPublicPdfSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/learning': typeof LearningRoute
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/learning': typeof LearningRoute
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/learning': typeof LearningRoute
   '/poll': typeof PollRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/polls': typeof AdminPollsRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/learning'
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/learning'
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/about'
+    | '/learning'
     | '/poll'
     | '/sitemap.xml'
     | '/admin/polls'
@@ -198,6 +210,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  LearningRoute: typeof LearningRoute
   PollRoute: typeof PollRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AdminPollsRoute: typeof AdminPollsRoute
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learning': {
+      id: '/learning'
+      path: '/learning'
+      fullPath: '/learning'
+      preLoaderRoute: typeof LearningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/poll': {
@@ -329,6 +349,7 @@ const PollsSlugRouteWithChildren = PollsSlugRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  LearningRoute: LearningRoute,
   PollRoute: PollRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   AdminPollsRoute: AdminPollsRoute,
