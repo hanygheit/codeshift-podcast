@@ -38,7 +38,7 @@ function About() {
           <img src={logoAsset.url} alt="CodeShift logo" className="relative w-64 rounded-full shadow-glow" />
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-5">
+      <section id="hosts" className="mx-auto max-w-6xl scroll-mt-24 px-5">
         <h2 className="text-3xl font-bold">Two practitioners, one conversation</h2>
         <p className="mt-2 text-muted-foreground">Hany and Ahmed bring their experience in software engineering, leadership, and developer growth to each episode.</p>
         <div className="mt-8 grid gap-6 md:grid-cols-2">{HOSTS.map((h) => <HostCard key={h.name} host={h} />)}</div>

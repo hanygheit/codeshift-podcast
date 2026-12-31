@@ -44,8 +44,7 @@ export function Wordmark({ prominent = false }: { prominent?: boolean }) {
 const nav = [
   { to: "/", label: "Home" },
   { to: "/episodes", label: "Episodes" },
-  { to: "/", label: "Learning Maps", hash: "learning-maps" },
-  { to: "/", label: "Meet the hosts", hash: "hosts" },
+  { to: "/learning", label: "Learning" },
   { to: "/about", label: "About" },
 ] as const;
 
@@ -55,15 +54,12 @@ const activeCls = "text-foreground after:absolute after:inset-x-3 after:-bottom-
 function NavItem({ n, className, activeClass, onNavigate }: { n: (typeof nav)[number]; className: string; activeClass: string; onNavigate?: () => void }) {
   const loc = useRouterState({ select: (s) => s.location });
   const active =
-    "hash" in n
-      ? false
-      : n.to === "/"
-        ? loc.pathname === "/" && loc.hash === ""
-        : loc.pathname.startsWith(n.to) && loc.hash === "";
+    n.to === "/"
+      ? loc.pathname === "/" && loc.hash === ""
+      : loc.pathname.startsWith(n.to) && loc.hash === "";
   return (
     <Link
       to={n.to}
-      {...("hash" in n ? { hash: n.hash } : {})}
       {...(onNavigate ? { onClick: onNavigate } : {})}
       className={`${className} ${active ? activeClass : ""}`}
       {...(active ? { "aria-current": "page" as const } : {})}
@@ -132,7 +128,13 @@ export function SiteFooter() {
         <div className="text-sm">
           <p className="eyebrow mb-3">Explore</p>
           <ul className="space-y-2">
-            {nav.map((n) => <li key={n.label}><Link to={n.to} {...("hash" in n ? { hash: n.hash } : {})} className="text-muted-foreground hover:text-foreground">{n.label}</Link></li>)}
+            {nav.map((n) => (
+              <li key={n.label}>
+                <Link to={n.to} className="text-muted-foreground hover:text-foreground">
+                  {n.label}
+                </Link>
+              </li>
+            ))}
             <li><ExtLink href={SITE.facebook} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"><Facebook className="h-4 w-4" /> Facebook</ExtLink></li>
             <li><ExtLink href={SITE.youtube} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"><Youtube className="h-4 w-4" /> YouTube</ExtLink></li>
           </ul>

@@ -12,10 +12,16 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/components/deck/download-pdf", () => ({
   DownloadPdfButton: () => <button>Download PDF</button>,
 }));
+vi.mock("@/components/episode-live-poll-panel", () => ({
+  EpisodeLivePollPanel: () => <div data-testid="live-poll-panel" />,
+}));
 
 describe("shared presentation interactions", () => {
   beforeEach(() => navigate.mockClear());
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   const expectSlide = (slide: string) =>
     expect(navigate).toHaveBeenLastCalledWith({
@@ -63,19 +69,41 @@ describe("shared presentation interactions", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it("searches contents, navigates to the right slide, and closes on Escape from search", () => {
-    render(<DeckPlayer ep={EP003} />);
-    fireEvent.click(screen.getByRole("button", { name: "Contents" }));
+  it("searches contents, navigates to a slide, and restores focus when closed", () => {
+    render(<DeckPlayer ep={EP003} slideId="engineering-layers" />);
+    const contentsButton = screen.getByRole("button", { name: "Contents" });
+    fireEvent.click(contentsButton);
     const search = screen.getByRole("textbox", { name: "Search slide titles" });
+    expect(document.activeElement).toBe(search);
+    expect(screen.getByRole("region", { name: "Presentation contents" })).toBeInTheDocument();
     fireEvent.change(search, { target: { value: "Harness Engineering" } });
     fireEvent.keyDown(search, { key: "ArrowRight" });
     expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /07.*Prompt \+ Context \+ Harness/ }));
-    expectSlide("engineering-layers");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Contents" }));
+    const slideButton = screen.getByRole("button", { name: /07.*Prompt \+ Context \+ Harness/ });
+    expect(slideButton).toHaveAttribute("aria-current", "page");
+    fireEvent.change(search, { target: { value: "Vague Ask" } });
+    fireEvent.click(screen.getByRole("button", { name: /Turn a Vague Ask/ }));
+    expectSlide("task-definition");
+    expect(screen.queryByRole("region", { name: "Presentation contents" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(contentsButton);
+    fireEvent.click(contentsButton);
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Presentation contents" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(contentsButton);
+  });
+
+  it("mounts one live poll panel in the active reading layout", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    render(<DeckPlayer ep={EP003} slideId="live-poll" />);
+
+    expect(screen.getAllByTestId("live-poll-panel")).toHaveLength(1);
   });
 
   it("supports native fullscreen and restores the controls on exit", async () => {

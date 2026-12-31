@@ -1,17 +1,27 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Linkedin, Youtube } from "lucide-react";
-import { EpisodeExplorer, patchSearch } from "@/components/episode-explorer";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { ArrowRight, BookOpen, Linkedin, Youtube } from "lucide-react";
 import { ContinueEpisode } from "@/components/continue-episode";
-import { LearningMap } from "@/components/learning-map";
 import { UpcomingEpisode } from "@/components/upcoming-episode";
+import { EPISODES, formatDate, pad } from "@/content/episodes";
 import { archiveSearchSchema } from "@/lib/archive";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
-import { ExtLink, HostCard, Tag } from "@/components/site";
-import { HOSTS, SITE, TOPICS_EXPLORED } from "@/content/site";
+import { ExtLink } from "@/components/site";
+import { HOSTS, SITE } from "@/content/site";
 
 export const Route = createFileRoute("/")({
   validateSearch: (s) => archiveSearchSchema.parse(s),
+  beforeLoad: ({ location, search }) => {
+    if (location.hash === "learning-maps") {
+      throw redirect({ href: "/learning#learning-maps" });
+    }
+    if (location.hash === "hosts") {
+      throw redirect({ href: "/about#hosts" });
+    }
+    if (Object.values(search).some((value) => value != null)) {
+      throw redirect({ to: "/episodes", search });
+    }
+  },
   head: () => ({
     meta: [
       { title: "CodeShift Podcast — Software Engineering in the AI Era" },
@@ -31,8 +41,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const s = Route.useSearch();
-  const navigate = useNavigate({ from: "/" });
   return (
     <PageShell>
       <section className="relative overflow-hidden border-b" data-home-hero>
@@ -90,29 +98,69 @@ function Home() {
       <UpcomingEpisode />
       <ContinueEpisode />
 
-      <section id="explore" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14">
+      <section id="explore" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-12">
         <div className="mb-5 flex items-end justify-between gap-4">
-          <div><p className="eyebrow">Episode library</p><h2 className="mt-2 text-2xl font-bold">Explore Episodes</h2></div>
-          <Link to="/episodes" className="text-sm font-semibold text-primary hover:underline">View All Episodes →</Link>
+          <div>
+            <p className="eyebrow">The latest conversations</p>
+            <h2 className="mt-2 text-2xl font-bold">Latest episodes</h2>
+          </div>
+          <Link to="/episodes" className="text-sm font-semibold text-primary hover:underline">
+            View All Episodes →
+          </Link>
         </div>
-        <EpisodeExplorer pageSize={5} search={s} onChange={(patch, reset) => navigate({ search: (prev) => patchSearch(prev, patch, reset), replace: true, resetScroll: false })} />
-      </section>
-
-      <section className="border-y bg-surface/50">
-        <LearningMap />
-      </section>
-
-      <section className="border-y bg-surface/50">
-        <div className="mx-auto max-w-6xl px-5 py-12">
-          <p className="eyebrow">Topics we explore</p>
-          <div className="mt-5 flex flex-wrap gap-2">{TOPICS_EXPLORED.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {EPISODES.slice(0, 3).map((episode) => (
+            <article
+              key={episode.id}
+              className="overflow-hidden rounded-2xl border bg-card shadow-card"
+            >
+              <img
+                src={episode.thumbnail}
+                alt=""
+                loading="lazy"
+                className="aspect-video w-full object-cover"
+              />
+              <div className="p-4">
+                <p className="font-mono text-xs text-teal">
+                  EP{pad(episode.number)} · {formatDate(episode.scheduledDate)}
+                </p>
+                <h3 className="mt-2 line-clamp-2 min-h-12 font-semibold leading-snug">
+                  {episode.title}
+                </h3>
+                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{episode.summary}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button asChild size="sm">
+                    <Link to="/episodes/$slug" params={{ slug: episode.slug }}>
+                      <BookOpen /> Episode details
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <ExtLink href={episode.youtubeUrl}>
+                      <Youtube /> Watch
+                    </ExtLink>
+                  </Button>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      <section id="hosts" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14">
-        <p className="eyebrow">Meet the hosts</p>
-        <h2 className="mt-2 text-2xl font-bold">Hany & Ahmed</h2>
-        <div className="mt-6 grid gap-5 md:grid-cols-2">{HOSTS.map((h) => <HostCard key={h.name} host={h} />)}</div>
+      <section className="mx-auto max-w-6xl px-5 pb-12">
+        <div className="flex flex-col gap-4 rounded-2xl border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="eyebrow">Build your next skill</p>
+            <h2 className="mt-2 text-xl font-bold">Explore practical learning paths</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Find free resources across software fundamentals, AI engineering, and system design.
+            </p>
+          </div>
+          <Button asChild variant="outline" className="shrink-0">
+            <Link to="/learning">
+              Explore learning <ArrowRight />
+            </Link>
+          </Button>
+        </div>
       </section>
     </PageShell>
   );

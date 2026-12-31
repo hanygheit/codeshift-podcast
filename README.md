@@ -102,7 +102,7 @@ src/
     site.ts                 Site identity, social links, and host profiles
   components/              Shared site, episode discovery, and presentation UI
     deck/                  Presentation player, slide rendering, and PDF download
-  routes/                  Home, archive, episode, poll and PDF API routes
+  routes/                  Home, learning, archive, episode, poll and PDF API routes
   lib/
     archive.ts             Episode filtering, sorting, and pagination
     deck-model.ts          Shared presentation model and slide layout

@@ -79,8 +79,9 @@ export function LearningMap() {
           <h2 className="mt-2 text-2xl font-bold md:text-3xl">Choose a path. Learn for free.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             Resources assembled from previous CodeShift episodes, automatically filtered to free
-            access and grouped into practical learning paths. Difficulty is shown when the source
-            provides it; otherwise it is marked as not specified.
+            access and grouped into practical learning collections, not a prescribed sequence.
+            Difficulty is shown when the source provides it; otherwise it is marked as not
+            specified.
           </p>
         </div>
         <p className="rounded-xl border bg-surface px-4 py-3 text-sm text-muted-foreground md:text-right">
@@ -196,7 +197,7 @@ export function LearningMap() {
                         className="group inline-flex items-center gap-1 text-sm font-semibold hover:text-teal"
                       >
                         <span className="mr-1 rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                          Step {String(resource.step).padStart(2, "0")}
+                          Resource {String(resource.step).padStart(2, "0")}
                         </span>
                         {resource.title}
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
