@@ -39,6 +39,12 @@ function Learning() {
           Start with the capabilities modern software work draws on, then explore free courses,
           guides, and references connected to CodeShift episodes.
         </p>
+        <a
+          href="#learning-maps"
+          className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:underline"
+        >
+          Browse resources <ArrowRight aria-hidden="true" />
+        </a>
       </header>
 
       <section aria-label="Agentic software engineering skills" className="mx-auto max-w-6xl px-5">

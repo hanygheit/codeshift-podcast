@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowLeft,
   BookOpen,
@@ -31,7 +32,7 @@ import { EpisodeLivePollPanel } from "@/components/episode-live-poll-panel";
 import { getEpisodePoll } from "@/content/polls";
 import { Button } from "@/components/ui/button";
 
-const READING_VIEW_QUERY = "(max-width: 700px) and (orientation: portrait)";
+const READING_VIEW_QUERY = "(max-width: 900px) and (orientation: portrait)";
 
 function subscribeToReadingView(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -74,10 +75,12 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     () => false,
   );
   const [contents, setContents] = useState(false);
+  const [readingOverride, setReadingOverride] = useState<boolean | null>(null);
   const [query, setQuery] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [nativePending, setNativePending] = useState(false);
+  const reading = readingOverride ?? readingViewport;
   const go = useCallback(
     (n: number) => {
       const next = slides[boundedSlide(n, total)];
@@ -96,8 +99,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       const target = e.target;
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") {
-        setContents(false);
-        setFallback(false);
+        if (contents) setContents(false);
+        else setFallback(false);
         return;
       }
       if (
@@ -194,7 +197,11 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     setContents(false);
   };
   return (
-    <div ref={root} className={`presentation-shell ${immersive ? "presentation-immersive" : ""}`}>
+    <div
+      ref={root}
+      data-reading={reading}
+      className={`presentation-shell ${immersive ? "presentation-immersive" : ""}`}
+    >
       <div className="presentation-toolbar flex items-center gap-2 border-b px-3 md:px-5">
         <Button asChild variant="ghost" size="sm">
           <Link to="/episodes/$slug" params={{ slug: ep.slug }} title="Back to Episode">
@@ -212,6 +219,14 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           aria-controls="presentation-contents"
         >
           <List /> Contents
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setReadingOverride(!reading)}
+          aria-controls="presentation-stage"
+        >
+          {reading ? "Slide view" : "Reading view"}
         </Button>
         {resourceIndex >= 0 && (
           <Button
@@ -257,7 +272,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         </Button>
         <DownloadPdfButton ep={ep} />
       </div>
-      <div
+      <main
+        id="presentation-stage"
         ref={stage}
         className="presentation-stage relative flex min-h-0 flex-1 items-center justify-center"
         onTouchStart={(e) => {
@@ -278,10 +294,11 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1));
         }}
       >
+        {!reading && <h1 className="sr-only">{slide.title}</h1>}
         <div className="presentation-canvas">
           <Scaled>
             <SlideFrame ep={ep} slide={slide} index={index} total={total} />
-            {!readingViewport && slide.pollId ? (
+            {!reading && slide.pollId ? (
               <EpisodeLivePollPanel
                 key={slide.id}
                 episodeId={ep.id}
@@ -290,7 +307,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 fallbackOptions={slide.entries.map((entry) => entry.title)}
               />
             ) : (
-              !readingViewport &&
+              !reading &&
               livePoll &&
               (livePoll.challenge === "spot-the-bugs" ? (
                 <SpotTheBugsResults key={slide.id} {...livePoll} />
@@ -347,7 +364,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               ))}
             </div>
           )}
-          {readingViewport && slide.pollId ? (
+          {reading && slide.pollId ? (
             <EpisodeLivePollPanel
               key={slide.id}
               episodeId={ep.id}
@@ -358,7 +375,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               fallbackOptions={slide.entries.map((entry) => entry.title)}
             />
           ) : (
-            readingViewport &&
+            reading &&
             livePoll && (
               <div className="mt-5 flex flex-col gap-3">
                 <a href="https://codeshift-podcast.lovable.app/poll" className="text-teal">
@@ -394,15 +411,25 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             </>
           )}
         </article>
-        {contents && (
-          <aside
+      </main>
+      <Dialog.Root open={contents} onOpenChange={setContents}>
+        <Dialog.Portal container={root.current}>
+          <Dialog.Overlay className="absolute inset-0 z-20 bg-black/50" />
+          <Dialog.Content
             id="presentation-contents"
-            role="region"
-            aria-label="Presentation contents"
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              contentsSearch.current?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              contentsButton.current?.focus();
+            }}
             className="presentation-contents absolute inset-y-0 left-0 z-30 w-full max-w-md overflow-y-auto border-r bg-popover p-4 shadow-glow"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Contents</h2>
+              <Dialog.Title className="text-lg font-semibold">Presentation contents</Dialog.Title>
               <Button
                 variant="ghost"
                 size="icon"
@@ -474,9 +501,9 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
                 </ol>
               </section>
             ))}
-          </aside>
-        )}
-      </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <div className="presentation-navigation flex shrink-0 items-center justify-center gap-4 border-t px-4 py-2">
         <div
           className="presentation-progress"
