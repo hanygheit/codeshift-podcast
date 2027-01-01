@@ -155,13 +155,15 @@ const week1: Draw = (c) => {
       return;
     }
     c.at(i, () => {
-      const x = 56 + i * 365;
-      c.box(x, 226, 348, 578, { fill: ink, alpha: 0.13 });
+      // Day 4 carries four videos, so its column is wider.
+      const w = i === 3 ? 376 : 341;
+      const x = 56 + i * 358 + (i === 4 ? 35 : 0);
+      c.box(x, 226, w, 578, { fill: ink, alpha: 0.13 });
       c.badge(icons[i]!, x + 50, 272, 34, ink, true);
       c.text(label, x + 98, 246, 230, 52, { size: 30, mono: true, color: ink });
-      c.text(topic, x + 18, 312, 318, 78, { size: 30, bold: true });
-      c.text(concepts!, x + 18, 392, 318, 92, { size: 24, color: "muted", top: true });
-      study(c, links, x + 4, 490, 340);
+      c.text(topic, x + 18, 312, w - 30, 78, { size: 30, bold: true });
+      c.text(concepts!, x + 18, 392, w - 30, 92, { size: 24, color: "muted", top: true });
+      study(c, links, x + 4, 490, w - 8);
     });
   });
 };
