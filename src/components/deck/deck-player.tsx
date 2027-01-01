@@ -457,6 +457,9 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         >
           <Scaled>
             <SlideFrame
+              // Decks with builds restart their arrivals on every slide.
+              key={interactive ? slide.id : "slide"}
+              animate={interactive}
               ep={ep}
               slide={slide}
               index={index}

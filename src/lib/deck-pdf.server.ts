@@ -35,6 +35,8 @@ export async function generateDeckPdf(ep: Episode, theme: DeckTheme = 'light'): 
   for (const slide of buildDeck(ep)) {
     const page = doc.addPage([SLIDE_WIDTH, SLIDE_HEIGHT]);
     for (const node of slide.nodes) {
+      // Build steps that a later step replaces are not part of the finished slide.
+      if (node.until !== undefined) continue;
       if (node.kind === 'link') { addLink(page, node.x, node.y, node.width, node.height, node.url); continue; }
       if (node.kind === 'image') {
         let image = images.get(node.src);

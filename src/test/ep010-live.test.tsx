@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { EP010 } from "@/content/ep010";
 import { DeckPlayer } from "@/components/deck/deck-player";
+import { buildDeck, SlideFrame } from "@/components/deck/deck-slides";
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
@@ -90,5 +91,28 @@ describe("EP010 live slide progression", () => {
     );
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("replaces the opening question when its answer arrives, and animates only in the player", () => {
+    const { container } = render(<DeckPlayer ep={EP010} slideId="stage-plan" />);
+    const shown = (text: string) =>
+      [...container.querySelectorAll("svg.deck-slide text")].some((node) =>
+        node.textContent?.includes(text),
+      );
+    expect(shown("On a list?")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Live mode" }));
+    expect(shown("On a list?")).toBe(true);
+    expect(shown("It is on my shortlist.")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+    expect(shown("On a list?")).toBe(false);
+    expect(shown("It is on my shortlist.")).toBe(true);
+    expect(container.querySelector(".deck-enter")).not.toBeNull();
+
+    const slides = buildDeck(EP010);
+    const index = slides.findIndex((slide) => slide.id === "stage-plan");
+    const still = render(
+      <SlideFrame ep={EP010} slide={slides[index]!} index={index} total={slides.length} />,
+    );
+    expect(still.container.querySelector(".deck-enter, .deck-draw, .deck-flow")).toBeNull();
   });
 });

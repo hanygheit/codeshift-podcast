@@ -55,6 +55,10 @@ block starts with `### slide-id · 0:30 · 2.5 min`.
 The title, agenda and slide minutes are in `src/content/ep010-agenda.ts`. The challenge tasks and
 links are in `src/content/ep010-challenge.ts` and appear on the slides and on the episode page.
 
+The slides are drawn by `ep010-playbook.ts`, `ep010-factory.ts` and `ep010-presentation.ts` with the
+shared objects in `ep010-draw.ts` (workshop card, eight places, stage track, solid blocks). Without
+Live mode each slide plays its build once by itself. Reduced-motion settings show it complete.
+
 ### EP009: The Agentic SDLC
 
 The 60-minute EP009 discussion is scheduled for **Saturday, December 26, 2026 at 7:00 PM Cairo

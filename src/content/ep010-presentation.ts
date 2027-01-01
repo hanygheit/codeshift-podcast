@@ -1,540 +1,242 @@
 import ep001Cover from "@/assets/ep001.png.asset.json";
-import { Draw } from "@/lib/deck-draw";
-import type { DeckSlide, Ink, Primitive } from "@/lib/deck-model";
-import { EP010_WEEK_1, EP010_WEEK_2, EP010_CHALLENGE_START } from "./ep010-challenge";
-import {
-  arrow,
-  box,
-  cards,
-  challengeRows,
-  INKS,
-  link,
-  loop,
-  reveal,
-  STAGES,
-  stageStrip,
-  text,
-} from "./ep010-draw";
+import qr from "@/assets/ep010-challenge-qr.json";
+import { measureText, type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
+import { EP010_SUBTITLE, EP010_TITLE, EP010_TOPIC } from "./ep010-agenda";
+import { EP010_CHALLENGE_START, EP010_WEEK_1, EP010_WEEK_2 } from "./ep010-challenge";
+import { frame, Scene, STAGES, takeaway } from "./ep010-draw";
+import { FACTORY_SCENES, machines } from "./ep010-factory";
+import { PLAYBOOK_SCENES } from "./ep010-playbook";
 
-const EP001 = "https://www.youtube.com/live/bJTXs9y39Lw";
+type Draw = (c: Scene, s: DeckSlide) => void;
 
-/** Opening frame: the title on the left, EP001 on the right. */
-function cover(s: DeckSlide): Primitive[] {
-  const d = new Draw();
+/** Opening frame: the title, where we started, and the factory the hour walks through. */
+const cover: Draw = (c, s) => {
   const [first] = s.entries;
-  box(d, 1140, 190, 724, 760);
-  d.image(ep001Cover.url, 1172 / 144, 222 / 144, 660 / 144, 371 / 144);
-  text(d, "WHERE WE STARTED", 1172, 622, 660, 40, { size: 26, mono: true, color: "teal" });
-  text(d, first!.title, 1172, 672, 660, 100, { size: 40, bold: true });
-  text(d, first!.body, 1172, 782, 660, 84, { size: 30, color: "muted", top: true });
-  text(d, "Watch EP001 >", 1172, 884, 660, 44, { size: 28, mono: true, color: "teal" });
-  link(d, EP001, "Watch EP001", 1140, 190, 724, 760);
-  text(d, "Saturday 2 January 2027 · 7:00 PM Cairo · 60 minutes", 56, 800, 1020, 44, {
-    size: 30,
+  c.glow(1380, 560, 400, "primary");
+  c.glow(420, 420, 380, "violet", 0.01);
+  c.text("The 2027", 56, 122, 1000, 130, { size: 128, bold: true, color: "amber" });
+  c.text(EP010_TITLE.replace("The 2027 ", ""), 56, 252, 1100, 130, { size: 112, bold: true });
+  c.text(EP010_TOPIC, 56, 394, 1000, 70, { size: 52, bold: true, color: "teal" });
+  c.text(EP010_SUBTITLE, 56, 462, 1000, 52, { size: 36, color: "muted" });
+  c.text("Saturday 2 January 2027 · 7:00 PM Cairo · 60 minutes", 56, 528, 1000, 44, {
+    size: 29,
     bold: true,
   });
-  text(d, "10th Episode Special · Hany Saad & Ahmed Mamdoh", 56, 850, 1020, 40, { size: 28 });
-  text(d, "Watch EP010 >", 56, 900, 400, 44, { size: 28, mono: true, color: "teal" });
-  link(d, "https://youtube.com/live/S9jv0GSSDUo", "Watch EP010", 56, 896, 400, 52);
-  const left = s.nodes.filter((node) => node.y < 180 || node.y > 960 || node.x < 1100);
-  return [...left, ...d.nodes];
-}
-
-function nineEpisodes(d: Draw, s: DeckSlide) {
-  s.entries.forEach(({ title, body, url }, i) =>
-    reveal(d, Math.floor(i / 3), () => {
-      const [episode, name] = title.split(" • ");
-      const x = 56 + Math.floor(i / 3) * 611;
-      const y = 285 + (i % 3) * 205;
-      const ink = (["primary", "teal", "violet"] as const)[Math.floor(i / 3)]!;
-      box(d, x, y, 586, 190);
-      box(d, x, y, 8, 190, ink);
-      text(d, `${episode} >`, x + 32, y + 14, 530, 36, { size: 26, mono: true, color: ink });
-      text(d, name!, x + 32, y + 52, 536, 46, { size: 32, bold: true });
-      text(d, body, x + 32, y + 106, 536, 74, { size: 26, color: "muted", top: true });
-      link(d, url, title, x, y, 586, 190);
-    }),
-  );
-}
-
-function oneRequest(d: Draw, s: DeckSlide) {
-  const [request, question, rule] = s.entries;
-  stageStrip(d, -1);
-  box(d, 56, 364, 1808, 250, "panel2", "teal");
-  text(d, request!.title, 96, 380, 1728, 150, { size: 72, bold: true, align: "center" });
-  text(d, request!.body, 96, 530, 1728, 50, { size: 30, color: "muted", align: "center" });
-  reveal(d, 1, () =>
-    text(d, question!.title, 56, 644, 1808, 90, {
-      size: 50,
-      bold: true,
-      color: "teal",
-      align: "center",
-    }),
-  );
-  reveal(d, 2, () => {
-    box(d, 360, 764, 1200, 150, "panel", "amber");
-    text(d, rule!.title, 390, 776, 1140, 70, {
-      size: 46,
-      bold: true,
-      color: "amber",
-      align: "center",
-    });
-    text(d, rule!.body, 390, 846, 1140, 50, { size: 30, align: "center" });
+  c.text("10th Episode Special · Hany Saad & Ahmed Mamdoh", 56, 572, 1000, 40, {
+    size: 28,
+    color: "muted",
   });
-}
-
-function updates(d: Draw, s: DeckSlide) {
-  const contract = s.entries[6]!;
-  const credit = s.entries[7]!;
-  d.image(credit.url!, 56 / 144, 280 / 144, 440 / 144, 550 / 144);
-  text(d, credit.title, 56, 838, 440, 32, { size: 24, bold: true });
-  text(d, "Supplied illustration · Open full size >", 56, 870, 440, 30, {
-    size: 22,
-    color: "teal",
-  });
-  link(d, credit.url, "2026 model timeline by @AdamHoltererer", 56, 280, 440, 620);
-  s.entries.slice(0, 6).forEach(({ title, body, url }, i) => {
-    const [month, name] = title.split(" • ");
-    const rattle = name === "Anthropic Rattle";
-    const x = 528 + (i % 2) * 676;
-    const y = 280 + Math.floor(i / 2) * 208;
-    box(d, x, y, 660, 196, "panel", rattle ? "violet" : undefined);
-    box(d, x, y, 8, 196, INKS[i]!);
-    text(d, month!, x + 32, y + 16, 90, 48, { size: 26, mono: true, color: INKS[i]! });
-    text(d, `${name} >`, x + 124, y + 16, 516, 48, { size: 32, bold: true });
-    text(d, body, x + 32, y + 70, 608, rattle ? 44 : 84, { size: 28, top: !rattle });
-    if (rattle)
-      reveal(d, 1, () =>
-        text(d, `${contract.title}: ${contract.body}`, x + 32, y + 116, 608, 70, {
-          size: 26,
-          bold: true,
-          color: "violet",
-          top: true,
-        }),
-      );
-    link(d, url, name!, x, y, 660, 196);
-  });
-}
-
-function source(d: Draw, s: DeckSlide, y = 808) {
-  const entry = s.entries[s.entries.length - 1]!;
-  text(d, `${entry.title} >  ${entry.body}`, 56, y, 1808, 56, { size: 28, color: "muted" });
-  link(d, entry.url, entry.title, 56, y, 1808, 56);
-}
-
-/** Boxes joined by arrows, left to right. */
-function chain(
-  d: Draw,
-  entries: DeckSlide["entries"],
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  ink: (i: number) => Ink,
-) {
-  const gap = 54;
-  const width = (w - gap * (entries.length - 1)) / entries.length;
-  entries.forEach(({ title, body }, i) => {
-    const left = x + i * (width + gap);
-    box(d, left, y, width, h, "panel2", ink(i));
-    text(d, title, left + 20, y + 20, width - 40, 90, { size: 32, bold: true, color: ink(i) });
-    text(d, body, left + 20, y + 122, width - 40, h - 140, { size: 29, top: true });
-    if (i)
-      arrow(
-        d,
-        [
-          [left - gap + 8, y + h / 2],
-          [left - 8, y + h / 2],
-        ],
-        "teal",
-      );
-  });
-}
-
-/** Label and sentence rows, such as Given / When / Then. */
-function rows(
-  d: Draw,
-  entries: DeckSlide["entries"],
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  labelWidth = 170,
-) {
-  const gap = 14;
-  const height = (h - gap * (entries.length - 1)) / entries.length;
-  entries.forEach(({ title, body }, i) => {
-    const top = y + i * (height + gap);
-    box(d, x, top, w, height, "panel2");
-    text(d, title, x + 28, top, labelWidth - 28, height, { size: 34, bold: true, color: "teal" });
-    text(d, body, x + labelWidth + 10, top, w - labelWidth - 34, height, { size: 33 });
-  });
-}
-
-type Picture = (d: Draw, entries: DeckSlide["entries"]) => void;
-
-/** One picture per stage, inside x 660–1844 and y 372–860. */
-const STAGE_PICTURES: Record<string, Picture> = {
-  "stage-plan": (d, entries) =>
-    entries.forEach(({ title, body }, i) => {
-      const ink: Ink = i ? "amber" : "teal";
-      const x = 660 + i * 602;
-      const [meaning, places] = body.split("\n");
-      box(d, x, 372, 582, 488, "panel2", ink);
-      text(d, title, x + 36, 400, 510, 90, { size: 56, bold: true, color: ink });
-      text(d, meaning!, x + 36, 510, 510, 110, { size: 36, top: true });
-      text(d, "8", x + 36, 630, 70, 110, { size: 80, bold: true, color: ink });
-      arrow(
-        d,
-        [
-          [x + 116, 685],
-          [x + 216, 685],
-        ],
-        ink,
-      );
-      text(d, i ? "7" : "8", x + 240, 630, 70, 110, { size: 80, bold: true, color: ink });
-      text(d, places!, x + 36, 760, 510, 70, { size: 30, color: "muted", top: true });
-    }),
-  "stage-design": (d, entries) => {
-    const at = [
-      [660, 500, 300],
-      [1060, 392, 400],
-      [1060, 560, 400],
-      [1560, 500, 284],
-    ] as const;
-    for (const [from, to] of [
-      [960, 1060],
-      [1560, 1460],
-    ] as const)
-      for (const y of [450, 618])
-        arrow(d, [
-          [from, 556],
-          [(from + to) / 2, 556],
-          [(from + to) / 2, y],
-          [to, y],
-        ]);
-    at.forEach(([x, y, w], i) => {
-      const { title, body } = entries[i]!;
-      const ink = (["primary", "teal", "amber", "primary"] as const)[i]!;
-      box(d, x, y, w, 120, "panel2", ink);
-      text(d, title, x + 20, y + 12, w - 40, 50, { size: 32, bold: true, color: ink });
-      text(d, body, x + 20, y + 62, w - 40, 46, { size: 25 });
-    });
-    entries.slice(4).forEach(({ title, body }, i) => {
-      const x = 660 + i * 602;
-      box(d, x, 736, 582, 124, i ? "panel2" : "panel", i ? "green" : "border");
-      text(d, title + (i ? " · our choice" : ""), x + 24, 748, 534, 50, {
-        size: 31,
-        bold: true,
-        color: i ? "green" : "muted",
-      });
-      text(d, body, x + 24, 798, 534, 46, { size: 29 });
-    });
-  },
-  "stage-build": (d, entries) => {
-    chain(d, entries, 660, 420, 1184, 340, (i) => INKS[i]!);
-    text(d, "Saved once, even if the button is pressed twice", 660, 790, 1184, 60, {
-      size: 31,
-      color: "muted",
-      align: "center",
-    });
-  },
-  "stage-test": (d, entries) => rows(d, entries, 660, 372, 1184, 488),
-  "stage-deploy": (d, entries) => rows(d, entries, 660, 372, 1184, 488, 110),
-  "stage-maintain": (d, entries) => rows(d, entries, 660, 372, 1184, 488, 290),
+  machines(c, 150, 838, 0.92, () => 0, 0.012);
+  c.box(1344, 122, 520, 496, { fill: "panel", line: "teal", r: 26 });
+  c.image(ep001Cover.url, 1364, 142, 480, 301);
+  c.text("Where we started", 1364, 452, 300, 36, { size: 26, mono: true, color: "teal" });
+  c.text("EP001 >", 1664, 452, 180, 36, { size: 26, bold: true, color: "teal", align: "right" });
+  c.text(first!.title, 1364, 492, 480, 110, { size: 40, bold: true });
+  c.link("https://www.youtube.com/live/bJTXs9y39Lw", "Watch EP001", 1344, 122, 520, 496);
+  c.link("https://youtube.com/live/S9jv0GSSDUo", "Watch EP010", 56, 122, 1100, 490);
 };
 
-function stageSlide(d: Draw, s: DeckSlide) {
-  const current = STAGES.findIndex((name) => s.id === `stage-${name.toLowerCase()}`);
-  const ink = INKS[current]!;
-  const [ask, output, ...picture] = s.entries;
-  stageStrip(d, current);
-  box(d, 56, 352, 560, 330);
-  box(d, 56, 352, 8, 330, ink);
-  text(d, ask!.title, 96, 374, 490, 56, { size: 34, bold: true, color: ink });
-  text(d, ask!.body, 96, 440, 490, 226, { size: 37, top: true });
-  box(d, 640, 352, 1224, 528);
-  reveal(d, 1, () => {
-    STAGE_PICTURES[s.id]!(d, picture);
-    box(d, 56, 706, 560, 174, "panel2", ink);
-    text(d, output!.title, 96, 722, 490, 50, { size: 28, mono: true, color: ink });
-    text(d, output!.body, 96, 774, 490, 90, { size: 36, bold: true });
-  });
-}
-
-function factoryIdea(d: Draw, s: DeckSlide) {
-  const idea = s.entries[5]!;
-  text(d, idea.body, 56, 276, 1808, 110, { size: 36 });
-  reveal(d, 1, () => {
-    chain(d, s.entries.slice(0, 5), 56, 420, 1808, 250, (i) => INKS[i]!);
-    arrow(
-      d,
-      [
-        [1700, 676],
-        [1700, 744],
-        [960, 744],
-        [960, 682],
-      ],
-      "rose",
-    );
-    text(d, "A precise failure goes into the next attempt", 1010, 752, 640, 46, {
-      size: 27,
-      color: "rose",
+const worxforge: Draw = (c, s) => {
+  const quote = s.entries[0]!;
+  c.glow(1440, 560, 340, "teal");
+  (["4", "4", "1"] as const).forEach((n, i) => {
+    const ink = (["primary", "teal", "amber"] as Ink[])[i]!;
+    const x = 56 + i * 316;
+    c.box(x, 232, 296, 236, { fill: ink, alpha: 0.14 });
+    c.text(n, x, 236, 296, 150, { size: 140, bold: true, color: ink, align: "center" });
+    c.text(["students", "weeks", "working application"][i]!, x + 10, 386, 276, 70, {
+      size: 31,
+      bold: true,
       align: "center",
     });
   });
-  source(d, s, 824);
-}
-
-function specification(d: Draw, s: DeckSlide) {
-  s.entries.forEach(({ title, body }, i) =>
-    reveal(d, i, () => {
-      const [list, booking] = body.split("\n");
-      const x = 56 + i * 916;
-      const ink: Ink = i ? "rose" : "teal";
-      box(d, x, 285, 892, 595, "panel", ink);
-      text(d, `${title} a workshop`, x + 44, 310, 800, 90, { size: 52, bold: true, color: ink });
-      text(d, "SHORTLIST", x + 44, 430, 800, 40, { size: 26, mono: true, color: "muted" });
-      text(d, list!, x + 44, 474, 800, 110, { size: 40, top: true });
-      box(d, x + 32, 620, 828, 220, "panel2");
-      text(d, "BOOKINGS", x + 60, 644, 760, 40, { size: 26, mono: true, color: "amber" });
-      text(d, booking!, x + 60, 690, 760, 110, { size: 40, bold: true, top: true });
-    }),
-  );
-}
-
-function environment(d: Draw, s: DeckSlide) {
-  box(d, 680, 400, 560, 300, "panel2", "violet");
-  text(d, "Agent", 680, 440, 560, 110, {
-    size: 64,
-    bold: true,
-    color: "violet",
-    align: "center",
-  });
-  text(d, "Gets the same start every time", 710, 560, 500, 80, { size: 31, align: "center" });
-  reveal(d, 1, () =>
-    s.entries.slice(0, 6).forEach(({ title, body }, i) => {
-      const right = i > 2;
-      const x = right ? 1344 : 56;
-      const y = 285 + (i % 3) * 176;
-      box(d, x, y, 520, 160);
-      box(d, x, y, 8, 160, INKS[i]!);
-      text(d, title, x + 36, y + 20, 460, 54, { size: 34, bold: true, color: INKS[i]! });
-      text(d, body, x + 36, y + 78, 460, 66, { size: 29, top: true });
-      const edge: [number, number] = [right ? 1338 : 582, y + 80];
-      const agent: [number, number] = [right ? 1246 : 674, 470 + (i % 3) * 80];
-      arrow(d, i === 5 ? [agent, edge, agent] : [edge, agent], "teal");
-    }),
-  );
-  source(d, s, 830);
-}
-
-function execution(d: Draw, s: DeckSlide) {
-  box(d, 56, 285, 1808, 360, "panel", "teal");
-  text(d, "ONE TASK: REMOVE A SAVED WORKSHOP", 92, 300, 1700, 50, {
-    size: 28,
-    mono: true,
-    color: "teal",
-  });
-  chain(d, s.entries.slice(0, 3), 92, 368, 1736, 246, (i) => INKS[i]!);
-  reveal(d, 1, () => {
-    const out = s.entries[3]!;
-    d.box(56 / 144, 690 / 144, 1808 / 144, 190 / 144, {
-      fill: null,
-      line: "rose",
-      dash: true,
-      r: 0.06,
-    });
-    text(d, out.title, 96, 708, 1700, 60, { size: 36, bold: true, color: "rose" });
-    text(d, out.body, 96, 776, 1728, 80, { size: 36 });
-  });
-}
-
-function evaluation(d: Draw, s: DeckSlide) {
-  chain(d, s.entries.slice(0, 3), 56, 285, 940, 250, () => "primary");
-  arrow(
-    d,
-    [
-      [1006, 410],
-      [1066, 410],
-    ],
-    "teal",
-  );
-  s.entries.slice(3, 5).forEach(({ title, body }, i) => {
-    const y = 285 + i * 130;
-    box(d, 1076, y, 788, 120, "panel2", i ? "amber" : "teal");
-    text(d, title, 1106, y, 150, 120, { size: 32, bold: true, color: i ? "amber" : "teal" });
-    text(d, body, 1266, y, 580, 120, { size: 36 });
-  });
-  reveal(d, 1, () => {
-    const fail = s.entries[5]!;
-    box(d, 56, 570, 1808, 230, "panel", "rose");
-    text(d, fail.title, 92, 582, 700, 56, { size: 34, bold: true, color: "rose" });
-    fail.body
-      .split(/(?<=\.)\s+/)
-      .forEach((line, i) => text(d, line, 92 + i * 586, 648, 552, 130, { size: 36, top: true }));
-  });
-  source(d, s, 824);
-}
-
-/** Live mode works as a two-way switch: first what stays, then what is new. */
-function reuse(d: Draw, s: DeckSlide) {
-  for (const [column, name, ink] of [
-    [0, "Keep", "teal"],
-    [1, "New", "amber"],
-  ] as const) {
-    const x = 56 + column * 916;
-    const items = s.entries.filter((entry) => entry.title === name);
-    const label = column ? "What is different this time?" : "What is already in place?";
-    text(d, label, x, 276, 892, 60, { size: 36, bold: true });
-    const top = (i: number) => 350 + i * 133;
-    items.forEach(({ body }, i) => {
-      box(d, x, top(i), 892, 118);
-      text(d, body, x + 40, top(i), 660, 118, { size: 34 });
-    });
-    reveal(d, column + 1, () =>
-      items.forEach((_, i) => {
-        box(d, x, top(i), 12, 118, ink);
-        d.box(x / 144, top(i) / 144, 892 / 144, 118 / 144, {
-          fill: null,
-          line: ink,
-          lw: 2,
-          r: 0.06,
-        });
-        box(d, x + 724, top(i) + 32, 140, 54, ink);
-        text(d, name.toUpperCase(), x + 724, top(i) + 32, 140, 54, {
-          size: 27,
-          bold: true,
-          color: "background",
-          align: "center",
-        });
-      }),
-    );
-  }
-}
-
-function customer(d: Draw, s: DeckSlide) {
-  const [problem, ...roles] = s.entries;
-  box(d, 56, 285, 1808, 150, "panel2", "amber");
-  text(d, problem!.title, 96, 298, 1728, 50, { size: 29, color: "muted" });
-  text(d, problem!.body, 96, 346, 1728, 76, { size: 44, bold: true, color: "amber" });
-  reveal(d, 1, () =>
-    roles.forEach(({ title, body, url }, i) => {
-      const x = 56 + i * 611;
-      box(d, x, 465, 586, 415);
-      box(d, x, 465, 586, 8, INKS[i]!);
-      text(d, title + (url ? " >" : ""), x + 36, 496, 520, 110, {
-        size: 38,
-        bold: true,
-        color: INKS[i]!,
-      });
-      text(d, body, x + 36, 626, 520, 230, { size: 36, top: true });
-      link(d, url, title, x, 465, 586, 415);
-    }),
-  );
-}
-
-function pilot(d: Draw, s: DeckSlide) {
-  chain(d, s.entries.slice(0, 4), 56, 285, 1808, 380, (i) => INKS[i]!);
-  reveal(d, 1, () => {
-    const brief = s.entries[4]!;
-    box(d, 56, 705, 1808, 175, "panel2", "teal");
-    text(d, brief.title, 96, 720, 1700, 60, { size: 38, bold: true, color: "teal" });
-    text(d, brief.body, 96, 786, 1728, 76, { size: 36 });
-  });
-}
-
-function worxforge(d: Draw, s: DeckSlide) {
-  const quote = s.entries[0]!;
-  text(d, quote.title, 56, 285, 890, 180, { size: 50, bold: true, top: true });
-  text(d, quote.body, 56, 440, 890, 130, { size: 31, color: "muted", top: true });
+  c.text(quote.title, 56, 486, 928, 50, { size: 31, bold: true });
+  c.text(quote.body, 56, 536, 928, 80, { size: 27, color: "muted", top: true });
   EP010_CHALLENGE_START.forEach(({ label, url }, i) => {
-    const y = 590 + i * 74;
-    box(d, 56, y, 890, 62);
-    text(d, `${label} >`, 84, y, 840, 62, { size: 29, bold: true, color: "teal" });
-    link(d, url, label, 56, y, 890, 62);
+    const y = 634 + i * 66;
+    c.box(56, y, 928, 56, { fill: "panel2", r: 16 });
+    c.icon(["github", "file-text", "network", "code"][i]!, 76, y + 11, 34, "teal");
+    c.text(`${label} >`, 128, y, 840, 56, { size: 29, bold: true });
+    c.link(url, label, 56, y, 928, 56);
   });
   s.entries.slice(5).forEach(({ title, body, url }, i) => {
-    const x = 1010 + i * 430;
-    d.image(url!, x / 144, 285 / 144, 400 / 144, 566 / 144);
-    text(d, `${title} >`, x, 856, 400, 32, { size: 26, bold: true, color: "teal" });
-    text(d, body, x, 886, 400, 28, { size: 23 });
-    link(d, url, `${title}: ${body}`, x, 285, 400, 630);
+    const x = 1036 + i * 424;
+    c.box(x - 8, 224, 420, 590, { fill: "teal", alpha: 0.4, r: 14 });
+    c.image(url!, x, 232, 404, 404 * (1521 / 1075));
+    c.text(`${title} >`, x, 820, 404, 40, { size: 28, bold: true, color: "teal" });
+    c.text(body, x, 858, 404, 34, { size: 26 });
+    c.link(url, `${title}: ${body}`, x, 232, 404, 660);
   });
-}
-
-function copilotPrompt(d: Draw, s: DeckSlide) {
-  const [prompt, ...checks] = s.entries;
-  box(d, 56, 285, 760, 595, "panel2", "violet");
-  text(d, prompt!.title, 92, 300, 690, 60, { size: 32, bold: true, color: "violet" });
-  text(d, prompt!.body, 92, 376, 690, 480, { size: 37, top: true });
-  reveal(d, 1, () =>
-    checks.forEach(({ title, body }, i) => {
-      const y = 285 + i * 100.6;
-      box(d, 840, y, 1024, 90);
-      text(d, title, 868, y, 50, 90, { size: 36, bold: true, color: "teal" });
-      text(d, body, 926, y, 920, 90, { size: 27 });
-    }),
-  );
-}
-
-function shareProject(d: Draw, s: DeckSlide) {
-  text(d, "Your comment, in four lines", 56, 276, 1808, 50, { size: 30, color: "muted" });
-  rows(d, s.entries.slice(0, 4), 56, 336, 1808, 340, 1010);
-  reveal(d, 1, () =>
-    s.entries.slice(4).forEach(({ title, body, url }, i) => {
-      const x = 56 + i * 916;
-      const ink: Ink = i ? "amber" : "teal";
-      box(d, x, 706, 892, 180, "panel", ink);
-      text(d, `${title} >`, x + 40, 722, 820, 74, { size: 42, bold: true, color: ink });
-      text(d, body, x + 40, 800, 820, 72, { size: 31, top: true });
-      link(d, url, title, x, 706, 892, 180);
-    }),
-  );
-}
-
-const LAYOUTS: Record<string, (d: Draw, s: DeckSlide) => void> = {
-  "nine-episodes": nineEpisodes,
-  "one-request": oneRequest,
-  "updates-2026": updates,
-  "playbook-loop": (d, s) => {
-    loop(d, s);
-    source(d, s);
-  },
-  "factory-idea": factoryIdea,
-  "factory-specification": specification,
-  "factory-environment": environment,
-  "factory-execution": execution,
-  "factory-evaluation": evaluation,
-  "factory-reuse": reuse,
-  "fde-customer": customer,
-  "fde-pilot": pilot,
-  "fde-path": cards,
-  "worxforge-case": worxforge,
-  "learning-week": (d) => challengeRows(d, EP010_WEEK_1),
-  "workshop-finder": (d) => challengeRows(d, EP010_WEEK_2, 346, 540),
-  "copilot-prompt": copilotPrompt,
-  "share-project": shareProject,
 };
 
-export function ep010PresentationNodes(s: DeckSlide): Primitive[] {
-  if (s.id === "cover") return cover(s);
+/** Five study days as columns, then a weekend that joins them. */
+const week1: Draw = (c) => {
+  const icons = ["braces", "database", "webhook", "app-window", "bot"];
+  EP010_WEEK_1.forEach(({ label, topic, task, links }, i) => {
+    const ink = STAGES[i]![2];
+    if (!links.length) {
+      c.at(i, () => {
+        c.box(56, 790, 1808, 112, { fill: ink });
+        c.icon("route", 88, 818, 56, "background");
+        c.text(label, 168, 790, 180, 112, { size: 28, mono: true, color: "background" });
+        c.text(topic, 330, 790, 400, 112, { size: 36, bold: true, color: "background" });
+        c.text(task, 750, 790, 1090, 112, { size: 28, color: "background" });
+      });
+      return;
+    }
+    c.at(i, () => {
+      const x = 56 + i * 365;
+      c.box(x, 226, 348, 546, { fill: ink, alpha: 0.13 });
+      c.badge(icons[i]!, x + 62, 288, 42, ink, true);
+      c.text(label, x + 122, 262, 210, 52, { size: 30, mono: true, color: ink });
+      c.text(topic, x + 22, 338, 310, 82, { size: 32, bold: true });
+      c.text(task, x + 22, 422, 310, 118, { size: 24, color: "muted", top: true });
+      let y = 548;
+      if (links.length > 3) c.chips(links, x + 8, y, 340, 23);
+      else for (const item of links) y = c.chips([item], x + 8, y, 340, 24) + 12;
+    });
+  });
+};
+
+const week2: Draw = (c) => {
+  c.glow(300, 560, 250, "teal");
+  c.phone(76, 226, 400, 670);
+  c.text("Workshop Finder", 100, 262, 352, 50, { size: 32, bold: true, align: "center" });
+  (
+    [
+      ["Browse", "search", "primary"],
+      ["Save", "bookmark", "teal"],
+      ["Book", "ticket", "amber"],
+      ["Cancel", "undo-2", "rose"],
+    ] as [string, string, Ink][]
+  ).forEach(([label, icon, ink], i) => {
+    c.box(104, 330 + i * 136, 344, 118, { fill: ink, alpha: 0.18 });
+    c.badge(icon, 168, 389 + i * 136, 38, ink, true);
+    c.text(label, 232, 330 + i * 136, 200, 118, { size: 38, bold: true });
+  });
+  const icons = ["clipboard-list", "hammer", "rocket"];
+  EP010_WEEK_2.forEach(({ label, topic, task, links }, i) =>
+    c.at(i, () => {
+      const y = 226 + i * 226;
+      const ink = STAGES[i]![2];
+      c.box(600, y, 1264, 212, { fill: ink, alpha: 0.13 });
+      if (i)
+        c.line(
+          [
+            [566, y - 74],
+            [566, y + 54],
+          ],
+          "border",
+          5,
+          false,
+        );
+      c.disc(566, y + 100, 52, { fill: "background" });
+      c.badge(icons[i]!, 566, y + 100, 46, ink, true);
+      c.text(label, 640, y + 12, 200, 48, { size: 29, mono: true, color: ink });
+      c.text(topic, 840, y + 12, 1000, 48, { size: 35, bold: true });
+      c.text(task, 640, y + 62, 1200, 84, { size: 28, color: "muted" });
+      c.chips(links, 640, y + 152, 1210, 25);
+    }),
+  );
+};
+
+const starterPrompt: Draw = (c, s) => {
+  const [prompt, ...checks] = s.entries;
+  c.glow(420, 560, 320, "violet");
+  c.box(56, 232, 800, 660, { fill: "panel", line: "violet", r: 28 });
+  c.box(56, 232, 800, 92, { fill: "violet", r: 28 });
+  c.icon("bot", 88, 252, 52, "background");
+  c.text(prompt!.title, 158, 232, 670, 92, { size: 32, bold: true, color: "background" });
+  c.text(prompt!.body, 96, 344, 720, 520, { size: 43, bold: true });
+  checks.forEach(({ body }, i) =>
+    c.at(i < 3 ? 1 : 2, () => {
+      const y = 232 + i * 111;
+      c.box(892, y, 972, 99, { fill: "green", alpha: 0.13 });
+      c.badge("check", 946, y + 49, 30, "green", true);
+      c.text(body, 1000, y, 846, 99, { size: 29 });
+    }),
+  );
+};
+
+/** A comment ready to post, and the code that opens the challenge. */
+const share: Draw = (c, s) => {
+  const [challenge, comment] = s.entries.slice(4);
+  c.badge("user", 112, 290, 52, "primary", true);
+  c.box(188, 232, 1016, 490, { fill: "panel", line: "border", r: 28 });
+  c.text("Your comment on EP010", 226, 246, 900, 50, { size: 29, color: "muted" });
+  s.entries.slice(0, 4).forEach(({ title, body }, i) => {
+    const y = 306 + i * 100;
+    c.icon(["github", "sparkles", "wrench", "lightbulb"][i]!, 226, y + 24, 44, "teal");
+    c.text(title, 296, y, 880, 50, { size: 34, bold: true });
+    c.text(body, 296, y + 46, 880, 40, { size: 28, color: "muted" });
+  });
+  c.at(1, () => {
+    c.box(188, 748, 1016, 140, { fill: "amber", r: 28 });
+    c.icon("youtube", 226, 784, 68, "background");
+    c.text(`${comment!.title} >`, 322, 756, 860, 70, { size: 42, bold: true, color: "background" });
+    c.text(comment!.body, 322, 822, 860, 50, { size: 28, color: "background" });
+    c.link(comment!.url, comment!.title, 188, 748, 1016, 140);
+  });
+  c.at(1, () => {
+    c.box(1250, 232, 614, 656, { fill: "teal", alpha: 0.16, line: "teal", r: 28 });
+    const cell = 10;
+    const size = qr.rows.length * cell;
+    const [x, y] = [1557 - size / 2, 262];
+    c.nodes.push({ kind: "rect", x, y, width: size, height: size, ink: "qr-background" });
+    qr.rows.forEach((row, r) => {
+      for (const run of row.matchAll(/1+/g))
+        c.nodes.push({
+          kind: "rect",
+          x: x + run.index * cell,
+          y: y + r * cell,
+          width: run[0].length * cell,
+          height: cell,
+          ink: "qr-foreground",
+        });
+    });
+    c.text(`${challenge!.title} >`, 1276, 692, 562, 66, { size: 42, bold: true, align: "center" });
+    c.text(challenge!.body, 1290, 760, 534, 100, { size: 28, align: "center", color: "muted" });
+    c.link(challenge!.url, challenge!.title, 1250, 232, 614, 656);
+  });
+};
+
+const SCENES: Record<string, Draw> = {
+  ...PLAYBOOK_SCENES,
+  ...FACTORY_SCENES,
+  "worxforge-case": worxforge,
+  "learning-week": week1,
+  "workshop-finder": week2,
+  "copilot-prompt": starterPrompt,
+  "share-project": share,
+};
+
+export function ep010PresentationNodes(s: DeckSlide, index: number, total: number): Primitive[] {
   if (s.id === "comb-shaped") {
     // The supplied picture, whole and unedited. It carries its own title.
     const src = s.entries[0]!.url!;
-    const d = new Draw();
+    const c = new Scene();
     const width = (1080 * 1600) / 1054;
-    link(d, src, "The Agentic Software Engineer, full size", (1920 - width) / 2, 0, width, 1080);
-    return [
-      { kind: "rect", x: 0, y: 0, width: 1920, height: 1080, ink: "background" },
-      { kind: "image", x: (1920 - width) / 2, y: 0, width, height: 1080, src },
-      ...d.nodes,
-    ];
+    c.nodes.push({ kind: "rect", x: 0, y: 0, width: 1920, height: 1080, ink: "background" });
+    c.image(src, (1920 - width) / 2, 0, width, 1080);
+    c.link(src, "The Agentic Software Engineer, full size", (1920 - width) / 2, 0, width, 1080);
+    return c.nodes;
   }
-  if (s.layout !== "canvas") return s.nodes;
-  const d = new Draw();
-  if (s.id.startsWith("stage-")) stageSlide(d, s);
-  else LAYOUTS[s.id]?.(d, s);
-  if (s.takeaway) text(d, s.takeaway, 56, 908, 1808, 70, { size: 32, bold: true, color: "teal" });
-  return [...s.nodes, ...d.nodes];
+  const c = frame(s, index, total);
+  if (s.id === "cover") {
+    cover(c, s);
+    return c.nodes;
+  }
+  const size = Math.min(72, Math.floor((72 * 1808) / measureText(s.title, 72, "title")));
+  c.text(s.title, 56, 108, 1808, 100, { size, bold: true });
+  const scene = SCENES[s.id];
+  // Reference slides keep the shared two-column directory.
+  if (!scene) return [...c.nodes, ...s.nodes.filter((node) => node.y > 250 && node.y < 1000)];
+  scene(c, s);
+  if (s.id.startsWith("stage-")) {
+    const ink = STAGES.find(([name]) => s.id === `stage-${name.toLowerCase()}`)![2];
+    let left = 1864;
+    c.at(c.last, () => (left = c.output(s.entries[1]!.body, ink)));
+    takeaway(c, s.takeaway!, left - 80);
+  } else if (s.takeaway) takeaway(c, s.takeaway);
+  return c.nodes;
 }

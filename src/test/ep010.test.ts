@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import pdfImages from "@/assets/deck-pdf-images.json";
+import qr from "@/assets/ep010-challenge-qr.json";
 import { EP010 } from "@/content/ep010";
 import {
   EP010_AGENDA,
@@ -97,6 +98,9 @@ describe("EP010", () => {
       "ep010-agenda.ts",
       "ep010-challenge.ts",
       "ep010-presentation.ts",
+      "ep010-playbook.ts",
+      "ep010-factory.ts",
+      "ep010-draw.ts",
     ]
       .map((file) => readFileSync(`src/content/${file}`, "utf8"))
       .join("");
@@ -120,5 +124,27 @@ describe("EP010", () => {
             .toBeLessThanOrEqual(1080);
         } else expect.soft(node.y + node.height, item.id).toBeLessThanOrEqual(1080.01);
       }
+  });
+
+  it("builds every stage and factory slide, and finishes each one complete", () => {
+    const building = deck.filter((item) => /^(stage|factory)-/.test(item.id));
+    expect(building).toHaveLength(12);
+    for (const item of building)
+      expect(Math.max(...item.nodes.map((node) => node.step ?? 0)), item.id).toBeGreaterThan(0);
+    for (const item of deck)
+      for (const node of item.nodes)
+        if (node.until !== undefined) {
+          expect(node.until, item.id).toBeGreaterThan(node.step ?? 0);
+          expect(
+            item.nodes.some((other) => other.step === node.until),
+            item.id,
+          ).toBe(true);
+        }
+  });
+
+  it("opens the challenge from the code on the last slide", () => {
+    expect(qr.url).toBe("https://codeshift-podcast.lovable.app/episodes/ep010#challenge");
+    expect(urls("share-project")).toContain(qr.url);
+    expect(qr.rows.every((row) => row.length === qr.rows.length)).toBe(true);
   });
 });

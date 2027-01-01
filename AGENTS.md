@@ -24,6 +24,7 @@
 - Episode pages are discovery-only; full resources and editorial education live in the presentation, with adaptive semantic reading on portrait phones. Why: short episode pages and readable resource access.
 - Presentation navigation is URL-driven with history entries, bounded indices and input-aware keyboard/touch handlers. Why: direct links and natural browser Back preserve slide position.
 - Episode live reveals use optional primitive step indices in the browser only. Why: preserve unfiltered SVG/PDF output and offline self-study.
+- Slide motion is declared on primitives (`PrimitiveMotion` in src/lib/deck-model.ts: `step`, `until`, `enter`, `motion`) and plays only in the deck player; nodes with `until` never reach the PDF. Why: one drawing serves the live build, the PDF, thumbnails and reduced motion.
 - Host notes are private Markdown files that the host loads into the presenter window (src/lib/host-notes.ts); never commit or bundle them. Why: this repository and every client bundle are public.
 - Vector slides scale natively through their fixed SVG viewBox and aspect-ratio wrapper rather than JavaScript measurement. Why: avoid blank initial slides and resize races while sharing exact PDF coordinates.
 - Home and /episodes share EpisodeExplorer + filterEpisodes (URL search params, 10/page, default episode number desc). Why: one discovery logic.
