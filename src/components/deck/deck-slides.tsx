@@ -2,9 +2,22 @@ import type { Episode } from '@/content/types';
 import { buildDeck, type DeckSlide } from '@/lib/deck-model';
 export { buildDeck, type DeckSlide };
 
-export function SlideFrame({ ep, slide, index, total }: { ep: Episode; slide: DeckSlide; index: number; total: number }) {
+export function SlideFrame({
+  ep,
+  slide,
+  index,
+  total,
+  step = Infinity,
+}: {
+  ep: Episode;
+  slide: DeckSlide;
+  index: number;
+  total: number;
+  step?: number;
+}) {
   return <svg className="deck-slide" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label={`EP${ep.number}: ${slide.title}, slide ${index + 1} of ${total}`}>
     {slide.nodes.map((node, i) => {
+      if ((node.step ?? 0) > step) return null;
       if (node.kind === 'rect') return <rect key={i} x={node.x} y={node.y} width={node.width} height={node.height} fill={`var(--deck-${node.ink})`} />;
       if (node.kind === 'image') return <image key={i} href={node.src} x={node.x} y={node.y} width={node.width} height={node.height} preserveAspectRatio="xMidYMid meet" />;
       if (node.kind === 'link') return <a key={i} href={node.url} target="_blank" rel="noopener noreferrer" aria-label={node.label}><rect x={node.x} y={node.y} width={node.width} height={node.height} fill="transparent" className="deck-link-target" /></a>;

@@ -34,7 +34,7 @@ export type Ink =
   | "green"
   | "qr-background"
   | "qr-foreground";
-export type Primitive =
+export type Primitive = { step?: number } & (
   | {
       kind: "text";
       x: number;
@@ -76,7 +76,8 @@ export type Primitive =
       tx?: number;
       ty?: number;
       scale?: number;
-    };
+    }
+);
 export interface DeckEntry {
   title: string;
   body: string;
@@ -98,6 +99,7 @@ export interface DeckSlide {
   cards?: boolean;
   emphasis?: number;
   pollId?: string;
+  labId?: NonNullable<BriefPage["labId"]>;
   objective?: string;
   topics?: string;
   packageId?: string;

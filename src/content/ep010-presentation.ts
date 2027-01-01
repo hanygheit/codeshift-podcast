@@ -1,444 +1,378 @@
 import { Draw } from "@/lib/deck-draw";
+import { type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
 import {
-  wrapText,
-  type DeckEntry,
-  type DeckSlide,
-  type Ink,
-  type Primitive,
-} from "@/lib/deck-model";
+  CAREER_PROFILES,
+  categories,
+  categoryKeys,
+  competencies,
+  profileNote,
+  roles,
+  STARTING_100_HOUR_PLANS,
+  type Depths,
+} from "./ep010-careers";
+import { decisions } from "./ep010-exercises";
+import { plans } from "./ep010-slides";
 import { EP010_EVIDENCE } from "./ep010-evidence";
 
-const L = 0.5;
-const W = 12.33;
-const B = 6.72;
-
-function top(slide: DeckSlide) {
-  const lines = wrapText(slide.title, 1808, 56, "title").length;
-  return (190 + lines * 56 * 1.3 + 32) / 144;
+const inks: Ink[] = ["primary", "teal", "violet", "amber", "rose", "green", "primary"];
+const site = "https://codeshift-podcast.lovable.app";
+function reveal(d: Draw, step: number, draw: () => void) {
+  const start = d.nodes.length;
+  draw();
+  if (step) for (const node of d.nodes.slice(start)) node.step = Math.max(node.step ?? 0, step);
 }
-
-function takeaway(d: Draw, text: string | undefined, y = 6.12, h = 0.6) {
-  if (!text) return;
-  d.box(L, y, W, h, { fill: "panel2", line: "border" });
-  d.text(text, {
-    x: L + 0.22,
-    y,
-    w: W - 0.44,
-    h,
-    size: 14.5,
-    bold: true,
-    color: "teal",
+function text(
+  d: Draw,
+  value: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  size = 32,
+  color: Ink = "foreground",
+  bold = false,
+) {
+  d.text(value, {
+    x: x / 144,
+    y: y / 144,
+    w: w / 144,
+    h: h / 144,
+    size: size / 2,
+    color,
+    bold,
     valign: "middle",
   });
 }
+function box(d: Draw, x: number, y: number, w: number, h: number, fill: Ink = "panel") {
+  d.box(x / 144, y / 144, w / 144, h / 144, { fill, line: null, r: 0.04 });
+}
+function link(d: Draw, url: string, label: string, x: number, y: number, w: number, h: number) {
+  d.link(url.startsWith("/") ? site + url : url, label, x / 144, y / 144, w / 144, h / 144);
+}
 
-function cards(d: Draw, entries: DeckEntry[], cols = 3, y = 1.75, h = 3.9) {
-  const gap = 0.13;
-  const w = (W - gap * (cols - 1)) / cols;
-  entries.forEach((entry, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const yy = y + row * (h + gap);
-    d.box(L + col * (w + gap), yy, w, h, { fill: "panel", line: "border" });
-    d.text(entry.title.toUpperCase(), {
-      x: L + col * (w + gap) + 0.18,
-      y: yy + 0.16,
-      w: w - 0.36,
-      h: 0.38,
-      size: 10.5,
-      mono: true,
-      color: "teal",
-      nowrap: true,
+function drawComb(
+  d: Draw,
+  values: Depths,
+  { x, y, w, h, target }: { x: number; y: number; w: number; h: number; target?: Depths },
+) {
+  const unit = w / 11;
+  const bar = h * (0.12 + values.domain * 0.035);
+  box(d, x, y, w, bar / 2, "violet");
+  box(d, x, y + bar / 2, w, bar / 2, "teal");
+  if (target)
+    d.box(x / 144, y / 144, w / 144, (h * (0.12 + target.domain * 0.035)) / 144, {
+      fill: null,
+      line: "foreground",
+      dash: true,
     });
-    d.text(entry.body, {
-      x: L + col * (w + gap) + 0.18,
-      y: yy + 0.65,
-      w: w - 0.36,
-      h: h - 0.82,
-      size: 15,
-    });
+  competencies.forEach(([key, , category, short], i) => {
+    if (key === "domain") return;
+    const left = x + i * unit + unit * 0.1;
+    const depth = (h * 0.66) / 5;
+    const color = inks[categoryKeys.indexOf(category)]!;
+    if (values[key]) box(d, left, y + bar, unit * 0.8, depth * values[key], color);
+    if (target?.[key])
+      d.box(left / 144, (y + bar) / 144, (unit * 0.8) / 144, (depth * target[key]) / 144, {
+        fill: null,
+        line: "foreground",
+        dash: true,
+        lw: 2,
+      });
+    if (w > 1000) text(d, short, left, y + h, unit - 8, 48, 28, color, true);
   });
 }
 
-function generic(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const count = slide.entries.length;
-  if (count <= 3) cards(d, slide.entries, count, y, 4.1);
-  else if (count <= 6) cards(d, slide.entries, 3, y, count > 3 ? 1.75 : 3.7);
-  else cards(d, slide.entries, 3, y, 1.32);
-  takeaway(d, slide.takeaway);
-}
-
-function timeline(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const stops = EP010_EVIDENCE;
-  const gap = 0.08;
-  const cols = 5;
-  const w = (W - gap * (cols - 1)) / cols;
-  const h = 1.32;
-  const high = new Set(["February", "May", "July", "November", "December"]);
-  stops.forEach((item, i) => {
-    const month = item.date.split(" ")[1] ?? item.date;
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const yy = y + row * (h + gap);
-    d.box(L + col * (w + gap), yy, w, h, {
-      fill: high.has(month) ? "teal" : "panel",
-      ft: high.has(month) ? 82 : 0,
-      line: high.has(month) ? "teal" : "border",
+function combSlide(d: Draw, s: DeckSlide) {
+  if (s.id === "comb-profiles") {
+    roles.forEach((role, i) => {
+      const x = 60 + (i % 4) * 455,
+        y = 295 + Math.floor(i / 4) * 300;
+      text(d, role, x, y, 431, 56, 32, "foreground", true);
+      drawComb(d, CAREER_PROFILES[role], { x, y: y + 75, w: 405, h: 189 });
     });
-    d.text(item.date, {
-      x: L + col * (w + gap) + 0.12,
-      y: yy + 0.12,
-      w: w - 0.24,
-      size: 9.5,
-      mono: true,
-      color: high.has(month) ? "teal" : "muted",
-    });
-    d.text(item.headline, {
-      x: L + col * (w + gap) + 0.12,
-      y: yy + 0.42,
-      w: w - 0.24,
-      h: 0.54,
-      size: 12.5,
-      bold: true,
-    });
-    d.text(item.fact, {
-      x: L + col * (w + gap) + 0.12,
-      y: yy + 1.02,
-      w: w - 0.24,
-      h: 0.66,
-      size: 10.5,
-      color: "muted",
-    });
-  });
-  takeaway(d, slide.takeaway, 6.05, 0.67);
-}
-
-function comb(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const groups: { label: string; color: Ink; teeth: string[] }[] = [
-    {
-      label: "Engineering Foundations",
-      color: "primary",
-      teeth: ["Computer science", "Programming & debugging"],
-    },
-    {
-      label: "Software Development",
-      color: "teal",
-      teeth: ["Frontend", "Backend", "Databases", "Testing"],
-    },
-    { label: "Agentic Coding", color: "violet", teeth: ["AI-native engineering"] },
-    {
-      label: "System Design & Architecture",
-      color: "amber",
-      teeth: ["Architecture", "Cloud & DevOps", "Security"],
-    },
-    { label: "AI Application Development", color: "rose", teeth: ["GenAI applications"] },
-  ];
-  d.box(0.9, y + 2.5, 11.53, 0.42, { fill: "primary", ft: 70, line: "primary", r: 0.12 });
-  d.text("AI literacy + agentic engineering", {
-    x: 1.04,
-    y: y + 2.09,
-    w: 5.3,
-    size: 10.5,
-    mono: true,
-    color: "violet",
-  });
-  d.text("Business understanding + engineering ownership", {
-    x: 6.6,
-    y: y + 2.09,
-    w: 5.7,
-    size: 10.5,
-    mono: true,
-    align: "right",
-    color: "amber",
-  });
-  let x = 1.12;
-  const toothCount = 11;
-  const gap = 0.17;
-  const toothW = (11.08 - gap * (toothCount - 1)) / toothCount;
-  const teeth = groups.flatMap((group) => group.teeth.map((tooth) => ({ tooth, group })));
-  teeth.forEach(({ tooth, group }, i) => {
-    d.box(x, y + 2.92, toothW, 1.72 - (i % 3) * 0.12, {
-      fill: group.color,
-      ft: 84,
-      line: group.color,
-      r: 0.08,
-    });
-    d.text(tooth, {
-      x: x - 0.12,
-      y: y + 4.74,
-      w: toothW + 0.24,
-      h: 0.58,
-      size: 9.5,
-      bold: true,
-      align: "center",
-    });
-    x += toothW + gap;
-  });
-  groups.forEach((group, i) => {
-    d.text(group.label, {
-      x: 0.7 + i * 2.48,
-      y: y + 4.95,
-      w: 2.28,
-      h: 0.35,
-      size: 9.5,
-      mono: true,
-      color: group.color,
-      align: "center",
-    });
-  });
-  takeaway(d, slide.takeaway, 6.02, 0.7);
-}
-
-function agentStack(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const labels = [
-    ["Prompt", "teal"],
-    ["Context", "primary"],
-    ["Specification", "amber"],
-    ["Skill", "violet"],
-    ["Hook", "rose"],
-    ["Tools / MCP", "teal"],
-    ["Harness", "primary"],
-    ["Agents", "violet"],
-    ["Validation", "green"],
-  ] as const;
-  labels.forEach(([label, ink], i) => {
-    const x = L + (i % 3) * 4.05;
-    const yy = y + Math.floor(i / 3) * 1.16;
-    d.box(x, yy, 3.75, 0.86, { fill: ink, ft: 88, line: ink });
-    d.text(label, {
-      x: x + 0.16,
-      y: yy,
-      w: 3.43,
-      h: 0.86,
-      size: 14.5,
-      bold: true,
-      align: "center",
-      valign: "middle",
-      color: ink,
-    });
-  });
-  d.box(L, y + 3.5, W, 1.28, { fill: "panel", line: "border" });
-  d.text("Example · add a customers table column", {
-    x: L + 0.24,
-    y: y + 3.66,
-    w: 4.1,
-    h: 0.35,
-    size: 13.5,
-    bold: true,
-    color: "teal",
-  });
-  d.text("Context: schema + who uses it", { x: 4.9, y: y + 3.58, w: 2.3, h: 0.72, size: 11.5 });
-  d.text("Skill: team migration style", { x: 7.25, y: y + 3.58, w: 2.3, h: 0.72, size: 11.5 });
-  d.text("MCP: database / Jira · Hook: applied migrations stay blocked", {
-    x: 9.55,
-    y: y + 3.58,
-    w: 3.0,
-    h: 0.72,
-    size: 11.5,
-  });
-  takeaway(d, slide.takeaway, 6.02, 0.7);
-}
-
-function valueChain(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const stages = slide.entries;
-  const w = (W - 0.12 * (stages.length - 1)) / stages.length;
-  stages.forEach((entry, i) => {
-    const x = L + i * (w + 0.12);
-    d.box(x, y + 0.2, w, 3.75, {
-      fill: i === 3 ? "teal" : "panel",
-      ft: i === 3 ? 86 : 0,
-      line: i === 3 ? "teal" : "border",
-    });
-    d.text(String(i + 1).padStart(2, "0"), {
-      x: x + 0.12,
-      y: y + 0.38,
-      w: w - 0.24,
-      size: 9.5,
-      mono: true,
-      color: i === 3 ? "teal" : "muted",
-    });
-    d.text(entry.title, { x: x + 0.12, y: y + 0.75, w: w - 0.24, h: 0.58, size: 12.5, bold: true });
-    d.text(entry.body, {
-      x: x + 0.12,
-      y: y + 1.48,
-      w: w - 0.24,
-      h: 2.15,
-      size: 11.5,
-      color: "muted",
-    });
-  });
-  takeaway(d, slide.takeaway, 6.02, 0.7);
-}
-
-function softwareFactory(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  cards(d, slide.entries, 3, y, 3.75);
-  d.box(L + 0.35, y + 4.03, W - 0.7, 1.25, { fill: "panel2", line: "border" });
-  d.text("Anthropic playbook", {
-    x: L + 0.58,
-    y: y + 4.18,
-    w: 2.4,
-    size: 11.5,
-    mono: true,
-    color: "violet",
-  });
-  d.text(
-    "Code is no longer the bottleneck. The loop keeps running. Human judgement stays above it.",
-    { x: 3.65, y: y + 4.13, w: 4.3, h: 0.86, size: 12.5, bold: true },
+    text(
+      d,
+      "Depth: 0 Not yet to 5 Own.\nBar thickness: domain knowledge.",
+      1425,
+      650,
+      405,
+      175,
+      30,
+      "teal",
+      true,
+    );
+    text(d, profileNote, 60, 885, 1750, 56, 28, "muted");
+    return;
+  }
+  const builder = s.id === "comb-builder";
+  text(
+    d,
+    builder
+      ? "Junior full-stack (solid) vs technical lead (dashed)"
+      : "Broad engineering knowledge · depth 0–5 · senior backend example",
+    60,
+    274,
+    1740,
+    55,
+    34,
+    "foreground",
+    true,
   );
-  d.text("StrongDM", { x: 8.25, y: y + 4.18, w: 1.4, size: 11.5, mono: true, color: "rose" });
-  d.text("Code must not be written or reviewed by humans.", {
-    x: 9.55,
-    y: y + 4.13,
-    w: 2.75,
-    h: 0.86,
-    size: 12.5,
-    bold: true,
+  text(d, "AI literacy and agentic engineering", 60, 345, 750, 48, 30, "violet", true);
+  text(
+    d,
+    "Business understanding and engineering ownership · bar thickness",
+    815,
+    345,
+    1040,
+    48,
+    30,
+    "teal",
+    true,
+  );
+  drawComb(d, CAREER_PROFILES[builder ? "Junior full-stack" : "Senior backend"], {
+    x: 65,
+    y: 410,
+    w: 1790,
+    h: 324,
+    ...(builder ? { target: CAREER_PROFILES["Technical lead"] } : {}),
   });
-  takeaway(d, slide.takeaway, 6.02, 0.7);
+  if (builder)
+    text(d, `Focus first: ${s.entries[1]!.body}`, 60, 797, 1790, 80, 32, "foreground", true);
+  else
+    categoryKeys
+      .slice(0, 5)
+      .forEach((k, i) => text(d, categories[k], 60 + i * 360, 795, 335, 85, 32, inks[i], true));
+  text(d, profileNote, 60, 885, 1750, 56, 28, "muted");
 }
 
-function timeCapsule(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const labels = ["WHAT WE SAID", "WHAT HAPPENED", "WHAT WE RECOMMEND NOW"];
-  labels.forEach((label, i) =>
-    d.text(label, {
-      x: L + i * 4.12,
-      y,
-      w: 3.92,
-      size: 10.5,
-      mono: true,
-      color: i === 2 ? "teal" : "muted",
-      nowrap: true,
+function timeline(d: Draw, s: DeckSlide) {
+  const events = EP010_EVIDENCE.filter((e) => e.onAir);
+  events.forEach((event, i) =>
+    reveal(d, i, () => {
+      const x = 60 + Math.floor(i / 5) * 912,
+        y = 284 + (i % 5) * 142;
+      box(d, x, y + 5, 6, 128, "teal");
+      text(d, event.date, x + 20, y, 125, 34, 27, "teal", true);
+      text(d, event.headline + " ↗", x + 155, y, 710, 34, 27, "foreground", true);
+      text(d, `${event.label} · ${event.fact}`, x + 155, y + 36, 710, 51, 22);
+      text(d, `CodeShift interpretation · ${event.meaning}`, x + 155, y + 88, 710, 44, 21, "teal");
+      link(d, event.source, s.entries[i]!.title, x, y, 867, 136);
     }),
   );
-  slide.entries.forEach((entry, i) => {
-    const yy = y + 0.55 + i * 1.35;
-    d.box(L, yy, W, 1.12, { fill: "panel", line: "border" });
-    d.text(entry.title, {
-      x: L + 0.18,
-      y: yy + 0.12,
-      w: 2.9,
-      h: 0.88,
-      size: 12.5,
-      bold: true,
-      color: i === 1 ? "amber" : "teal",
-    });
-    d.text(entry.body.split("→")[0] ?? entry.body, {
-      x: 3.55,
-      y: yy + 0.12,
-      w: 3.75,
-      h: 0.88,
-      size: 12,
-    });
-    d.text(entry.body.includes("→") ? (entry.body.split("→")[1] ?? "") : entry.body, {
-      x: 7.55,
-      y: yy + 0.12,
-      w: 4.95,
-      h: 0.88,
-      size: 12.5,
-      bold: true,
-    });
-  });
-  takeaway(d, slide.takeaway, 6.02, 0.7);
 }
 
-function poll(d: Draw, slide: DeckSlide) {
-  const y = top(slide);
-  const panel = 8.25;
-  d.text(slide.subtitle ?? "LIVE POLL", {
-    x: L,
-    y,
-    w: panel - L - 0.2,
-    h: 0.85,
-    size: 18,
-    bold: true,
+function capsule(d: Draw, s: DeckSlide) {
+  ["What we said", "What happened", "CodeShift's recommendation"].forEach((label, i) =>
+    text(d, label, 60 + i * 605, 270, 590, 55, 32, "teal", true),
+  );
+  s.entries.forEach((entry, i) =>
+    reveal(d, i, () => {
+      const y = [341, 487, 737][i]!;
+      const h = i === 1 ? 228 : 129;
+      box(d, 55, y, 1810, h, i === 1 ? "panel2" : "panel");
+      const [said, event, advice] = entry.body.split(" → ");
+      if (i === 1) {
+        box(d, 68, y + 24, 300, 173, "panel");
+        text(d, "P01 + P02", 84, y + 42, 268, 44, 27, "teal", true);
+        text(d, "MERGED", 84, y + 87, 268, 35, 22, "muted", true);
+        text(d, "6 → 5", 84, y + 120, 268, 66, 46, "primary", true);
+        link(d, "/episodes/ep002/slides?slide=packages", "EP002 packages", 68, y + 24, 300, 173);
+      }
+      const x = i === 1 ? 393 : 76;
+      text(d, entry.title, x, y + 6, 645 - x, i === 1 ? 78 : 47, 29, "primary", true);
+      text(d, said!, x, y + (i === 1 ? 84 : 52), 645 - x, h - (i === 1 ? 90 : 58), 29);
+      text(d, event!, 670, y + 5, 560, h - 10, 31);
+      text(d, advice!, 1270, y + 5, 564, h - 10, 32, "teal", true);
+    }),
+  );
+}
+
+function hostPlans(d: Draw, s: DeckSlide) {
+  text(
+    d,
+    "100 h each · .NET backend · 3 years · Copilot daily · 4 h/week",
+    60,
+    265,
+    1600,
+    45,
+    29,
+    "muted",
+  );
+  categoryKeys
+    .slice(0, 5)
+    .forEach((k, i) => text(d, categories[k], 60, 393 + i * 68, 455, 62, 29, inks[i], true));
+  plans.forEach((plan, i) =>
+    reveal(d, i, () => {
+      const x = 535 + i * 670;
+      text(d, `${plan.title} · ${plan.label}`, x, 321, 650, 56, 32, "foreground", true);
+      Object.values(plan.plan).forEach((hours, j) => {
+        const y = 393 + j * 68;
+        box(d, x, y + 8, hours * 4, 7, inks[j]);
+        text(d, `${hours} h`, x, y + 16, 105, 48, 29, inks[j], true);
+        text(d, plan.activities[j]!, x + 112, y + 12, 527, 51, 28);
+      });
+      text(d, plan.proof, x, 737, 638, 84, 29, "foreground", true);
+      reveal(d, 2, () => text(d, plan.shift, x, 825, 630, 75, 28, "teal"));
+    }),
+  );
+  reveal(d, 1, () => {
+    const entry = s.entries[2]!;
+    text(d, entry.title + " ↗", 60, 740, 440, 90, 30, "teal", true);
+    link(d, entry.url!, entry.title, 60, 740, 440, 90);
   });
-  if (slide.id === "guess-the-job-title") {
-    d.text(
-      "1 · Embed closely with customer teams  ·  2 · Contribute directly in the code  ·  3 · Make trade-offs",
-      {
-        x: L,
-        y: y + 0.85,
-        w: panel - L - 0.2,
-        h: 0.55,
-        size: 11.5,
-        mono: true,
-        color: "teal",
-      },
+}
+
+function table(d: Draw) {
+  const labels = ["Foundations", "Software", "Agentic", "Design", "AI apps", "Domain", "Project"];
+  labels.forEach((label, i) => text(d, label, 616 + i * 177, 293, 174, 55, 28, inks[i], true));
+  Object.entries(STARTING_100_HOUR_PLANS).forEach(([level, plan], row) => {
+    const y = 365 + row * 86;
+    if (row % 2 === 0) box(d, 55, y, 1800, 83);
+    text(d, level, 70, y, 522, 78, 29, "foreground", true);
+    categoryKeys.forEach((k, i) => {
+      const x = 620 + i * 177;
+      text(d, `${plan[k]} h`, x, y, 165, 60, 30);
+      box(d, x, y + 60, plan[k] * 4, 7, inks[i]);
+    });
+  });
+}
+
+function poll(d: Draw, s: DeckSlide) {
+  const [question, ...clues] = s.subtitle!.split("\n");
+  text(d, question!, 60, 280, 1125, 65, 36, "teal", true);
+  clues.forEach((clue, i) =>
+    text(d, clue, 60, 352 + i * 53, 1125, clues.length === 1 ? 96 : 50, 30),
+  );
+  s.entries.forEach(({ title }, i) => {
+    const y = (clues.length === 1 ? 466 : 530) + i * 77;
+    box(d, 60, y, 1125, 66);
+    text(d, title, 88, y, 1080, 65, 32, "foreground", true);
+  });
+  if (s.takeaway) text(d, s.takeaway, 60, 850, 1120, 54, 26, "muted");
+  const url = `${site}/vote/ep010/${s.pollId}`;
+  text(d, `Vote: ${url}`, 60, 918, 1120, 48, 26, "teal", true);
+  link(d, url, "Vote", 60, 918, 1120, 48);
+}
+
+function body(d: Draw, s: DeckSlide) {
+  if (s.id === "timeline-2026") return timeline(d, s);
+  if (s.id === "time-capsule") return capsule(d, s);
+  if (s.id === "host-plans") return hostPlans(d, s);
+  if (s.id === "next-100-hours") return table(d);
+  if (s.id === "career-decisions") {
+    decisions.forEach(({ title, options }, i) => {
+      const x = 60 + i * 608;
+      text(d, title, x, 279, 575, 100, 35, inks[i], true);
+      options.forEach(([choice, gain, cost], j) => {
+        const y = 390 + j * 169;
+        text(d, choice, x, y, 565, 68, 30, "foreground", true);
+        text(d, `+ ${gain}\n− ${cost}`, x, y + 68, 575, 96, 28, "muted");
+      });
+    });
+    return;
+  }
+  if (s.id === "value-chain" || s.id === "defend-solution") {
+    const defend = s.id === "defend-solution";
+    if (defend) text(d, s.subtitle!, 60, 270, 1750, 81, 33, "teal", true);
+    s.entries.forEach((entry, i) =>
+      reveal(d, defend ? i + 1 : i, () => {
+        const y = (defend ? 366 : 277) + i * 86;
+        const ink = inks[i]!;
+        if (i)
+          d.line(
+            [
+              [0.61, (y - 16) / 144],
+              [0.61, (y + 15) / 144],
+            ],
+            { color: ink },
+          );
+        box(d, 60, y + 15, 56, 51, ink);
+        text(d, String(i + 1), 78, y + 14, 35, 49, 30, "background", true);
+        text(d, entry.title, 145, y, 446, 78, 34, ink, true);
+        text(d, entry.body, 612, y, 1240, 78, 32);
+      }),
     );
-  } else {
-    d.text(".NET backend · 3 years · Copilot daily · 4 hours/week · 25 weeks · 100 hours", {
-      x: L,
-      y: y + 0.85,
-      w: panel - L - 0.2,
-      h: 0.55,
-      size: 11.5,
-      mono: true,
-      color: "teal",
-    });
+    return;
   }
-  const h = slide.entries.length <= 4 ? 0.72 : 0.52;
-  slide.entries.forEach((entry, i) => {
-    const yy = y + 1.55 + i * (h + (slide.entries.length <= 4 ? 0.08 : 0.06));
-    d.box(L, yy, panel - L - 0.2, h, { fill: "panel", line: "border" });
-    d.text(entry.title, {
-      x: L + 0.22,
-      y: yy,
-      w: panel - L - 0.64,
-      h,
-      size: 13.5,
-      bold: true,
-      valign: "middle",
+  if (s.id === "agent-stack" || s.id === "nine-episodes") {
+    s.entries.forEach(({ title, body, url }, i) => {
+      const x = 60 + (i % 3) * 612,
+        y = 285 + Math.floor(i / 3) * 202;
+      box(d, x, y + 14, 7, 151, inks[i % 3]);
+      text(d, `${i + 1} / ${title}${url ? " ↗" : ""}`, x + 31, y, 530, 58, 35, inks[i % 3], true);
+      text(d, body, x + 31, y + 64, 520, 110, 31);
+      if (i % 3 < 2)
+        d.line([
+          [(x + 527) / 144, (y + 30) / 144],
+          [(x + 594) / 144, (y + 30) / 144],
+        ]);
+      if (url) link(d, url, title, x, y, 540, 160);
     });
-  });
-  const url = `https://codeshift-podcast.lovable.app/vote/ep010/${slide.pollId}`;
-  d.text(`Vote: codeshift-podcast.lovable.app/vote/ep010/${slide.pollId}`, {
-    x: L,
-    y: y + 4.7,
-    w: 7.7,
-    h: 0.42,
-    size: 10.5,
-    mono: true,
-    color: "teal",
-  });
-  d.link(url, `Vote: ${slide.title}`, L, y + 4.7, 7.7, 0.42);
-  d.box(L, 6.02, 7.7, 0.55, { fill: "panel2", line: "border" });
-  d.text(slide.takeaway ?? "", {
-    x: L + 0.2,
-    y: 6.02,
-    w: 7.3,
-    h: 0.55,
-    size: 13.5,
-    bold: true,
-    color: "teal",
-    valign: "middle",
-  });
+    return;
+  }
+  const stepSlides = ["hired-to-do", "software-factory", "guess-answers"];
+  const rows = s.entries.length <= 3;
+  const cols = s.entries.length === 4 ? 2 : 3;
+  if (s.subtitle) text(d, s.subtitle, 60, 268, 1740, 53, 30, "muted");
+  s.entries.forEach(({ title, body, url }, i) =>
+    reveal(d, s.id === "guess-answers" ? i + 1 : stepSlides.includes(s.id) ? i : 0, () => {
+      const start = s.subtitle ? 345 : 285;
+      const h = (885 - start) / (rows ? s.entries.length : Math.ceil(s.entries.length / cols));
+      const y = start + (rows ? i : Math.floor(i / cols)) * h;
+      const w = 1810 / cols,
+        x = 60 + (i % cols) * w;
+      const color = inks[i % 5];
+      if (rows) {
+        box(d, 60, y, 1780, 2, "border");
+        text(d, title + (url ? " ↗" : ""), 65, y + 5, 665, h - 16, 36, color, true);
+        text(d, body, 770, y + 5, 1060, h - 16, 36);
+        if (url) link(d, url, title, 65, y + 5, 665, h - 16);
+      } else {
+        box(d, x, y, w - 22, h - 22);
+        text(d, title, x + 28, y + 9, w - 74, h * 0.37, 34, color, true);
+        text(d, body, x + 28, y + h * 0.4, w - 74, h * 0.6 - 37, 32);
+      }
+    }),
+  );
 }
 
-export function ep010PresentationNodes(slide: DeckSlide): Primitive[] {
-  if (slide.pollId) {
+export function ep010PresentationNodes(s: DeckSlide): Primitive[] {
+  if (s.id === "cover") {
     const d = new Draw();
-    poll(d, slide);
-    return [...slide.nodes, ...d.nodes];
+    text(
+      d,
+      "10th Episode Special — The Evolution of Software Engineering in 2026 & Getting Ready for 2027",
+      60,
+      826,
+      1040,
+      30,
+      22,
+      "muted",
+    );
+    text(d, "Saturday 2 January 2027, 7:00 PM Cairo, 60 minutes.", 60, 856, 1040, 29, 24);
+    text(d, "Hosts: Hany Saad & Ahmed Mamdoh. No guest.", 60, 886, 1040, 29, 24);
+    text(
+      d,
+      "Previous episode: EP009, The Code Is Done. Are We Ready to Go Live?",
+      60,
+      916,
+      1040,
+      29,
+      23,
+      "muted",
+    );
+    return [...s.nodes, ...d.nodes];
   }
+  if (s.layout !== "canvas") return s.nodes;
   const d = new Draw();
-  if (slide.id === "timeline-2026") timeline(d, slide);
-  else if (
-    slide.id === "comb-engineer" ||
-    slide.id === "comb-profiles" ||
-    slide.id === "comb-builder"
-  )
-    comb(d, slide);
-  else if (slide.id === "agent-stack") agentStack(d, slide);
-  else if (slide.id === "value-chain") valueChain(d, slide);
-  else if (slide.id === "software-factory") softwareFactory(d, slide);
-  else if (slide.id === "time-capsule") timeCapsule(d, slide);
-  else generic(d, slide);
-  return [...slide.nodes, ...d.nodes];
+  if (s.pollId) poll(d, s);
+  else if (s.id.startsWith("comb-")) combSlide(d, s);
+  else {
+    body(d, s);
+    const last = Math.max(0, ...d.nodes.map((n) => n.step ?? 0));
+    if (s.takeaway)
+      reveal(d, last, () => text(d, s.takeaway!, 60, 911, 1780, 69, 30, "teal", true));
+  }
+  return [...s.nodes, ...d.nodes];
 }

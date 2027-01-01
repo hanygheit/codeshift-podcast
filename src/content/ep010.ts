@@ -12,13 +12,13 @@ export const EP010: Episode = {
   reminderUrl: "https://youtube.com/live/S9jv0GSSDUo",
   thumbnail: "https://i.ytimg.com/vi/S9jv0GSSDUo/maxresdefault.jpg",
   description:
-    "A 10th Episode Special on what changed in 2026, how engineering roles are evolving, and what software engineers should learn to prepare for 2027.",
+    "10th Episode Special — The Evolution of Software Engineering in 2026 & Getting Ready for 2027. The episode examines 2026 evidence, evolving engineering roles and what software engineers should learn to prepare for 2027.",
   summary:
     "The CodeShift hosts connect nine episodes through the Agentic SDLC, separate evidence from interpretation, and turn 2027 career choices into a practical engineering roadmap.",
   overview: [
     "AI Breakthroughs, the Agentic SDLC Roadmap & the Future of Software Engineering.",
-    "Hany Saad and Ahmed Mamdoh look back at 2026 and prepare viewers for 2027 through skills, roles and proof of capability.",
-    "Saturday, January 2, 2027 · 7:00 PM Cairo time (UTC+2) · 60 minutes.",
+    "Hany Saad & Ahmed Mamdoh. No guest. They look back at 2026 and prepare viewers for 2027 through skills, roles and proof of capability.",
+    "Saturday 2 January 2027, 7:00 PM Cairo, 60 minutes.",
   ],
   topics: [
     "AI-Native Engineering",
@@ -58,11 +58,11 @@ export const EP010: Episode = {
   presentationLabel: "Presentation & Resources",
   presentationCover: {
     subtitle: "AI Breakthroughs, the Agentic SDLC Roadmap & the Future of Software Engineering",
-    question: "What will you learn, stop prioritizing, and prove for 2027?",
+    question: "10th Episode Special",
     stages: [
       { title: "Assess", role: "Find the real gaps" },
       { title: "Choose", role: "Select a direction" },
-      { title: "Build", role: "Practice under evidence", agent: true },
+      { title: "Build", role: "Test one idea", agent: true },
       { title: "Prove", role: "Show judgment and outcomes" },
     ],
   },

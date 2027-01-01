@@ -12,6 +12,9 @@ import {
   X,
 } from "lucide-react";
 import {
+  Component,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -34,6 +37,23 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/site";
 
 const READING_VIEW_QUERY = "(max-width: 900px) and (orientation: portrait), (max-height: 500px)";
+const Lab = lazy(() => import("./ep010/lab"));
+
+class LabBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? (
+      <p role="alert" className="bg-background p-3">
+        Lab unavailable. Use the slide example or reload to retry.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
 
 function subscribeToReadingView(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -84,14 +104,53 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const [fallback, setFallback] = useState(false);
   const [nativePending, setNativePending] = useState(false);
   const reading = readingOverride ?? readingViewport;
+  const interactive = useMemo(
+    () => slides.some((s) => s.labId || s.nodes.some((n) => n.step)),
+    [slides],
+  );
+  const [live, setLive] = useState(false);
+  const [liveStorageNotice, setLiveStorageNotice] = useState("");
+  const [position, setPosition] = useState({ index, step: 0 });
+  const sessionKey = `codeshift:live:${ep.id}`;
+  useEffect(() => {
+    if (!interactive) return;
+    try {
+      setLive(sessionStorage.getItem(sessionKey) === "1");
+    } catch {
+      setLiveStorageNotice("Live mode preference will last only until reload.");
+    }
+  }, [interactive, sessionKey]);
+  const toggleLive = () => {
+    setPosition({ index, step: 0 });
+    setLive(!live);
+    try {
+      sessionStorage.setItem(sessionKey, live ? "0" : "1");
+    } catch {
+      setLiveStorageNotice("Live mode preference will last only until reload.");
+    }
+  };
+  const presenting = interactive && live && !reading;
+  const last = presenting && slide ? Math.max(0, ...slide.nodes.map((n) => n.step ?? 0)) : 0;
+  const step = position.index === index ? Math.min(position.step, last) : 0;
+  const lab = slide?.labId && (
+    <LabBoundary key={slide.id}>
+      <Suspense fallback={<span role="status">Loading lab…</span>}>
+        <Lab id={slide.labId} reading={reading} />
+      </Suspense>
+    </LabBoundary>
+  );
   const restoreFullscreenThemeFocus = useCallback(() => {
     if (fullscreenTheme.current?.contains(document.activeElement))
       fullscreenButton.current?.focus();
   }, []);
   const go = useCallback(
-    (n: number) => {
+    (n: number, revealLast = false) => {
       const next = slides[boundedSlide(n, total)];
       if (!next || next.id === slides[index]?.id) return;
+      setPosition({
+        index: n,
+        step: revealLast ? Math.max(0, ...next.nodes.map((node) => node.step ?? 0)) : 0,
+      });
       void navigate({
         to: "/episodes/$slug/slides",
         params: { slug: ep.slug },
@@ -100,6 +159,14 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       });
     },
     [slides, total, index, navigate, ep.slug],
+  );
+  const advance = useCallback(
+    (direction: 1 | -1) => {
+      const next = step + direction;
+      if (next >= 0 && next <= last) setPosition({ index, step: next });
+      else go(index + direction, presenting && direction === -1);
+    },
+    [go, index, step, last, presenting],
   );
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -116,18 +183,18 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       if (
         target instanceof Element &&
         target.closest(
-          'input,textarea,select,button,a,[role="button"],[contenteditable]:not([contenteditable="false"])',
+          'input,textarea,select,button,a,[data-lab],[role="button"],[contenteditable]:not([contenteditable="false"])',
         )
       )
         return;
       if (contents) return;
       if (["ArrowRight", " ", "PageDown"].includes(e.key)) {
         e.preventDefault();
-        go(index + 1);
+        advance(1);
       }
       if (["ArrowLeft", "PageUp"].includes(e.key)) {
         e.preventDefault();
-        go(index - 1);
+        advance(-1);
       }
       if (e.key === "Home") {
         e.preventDefault();
@@ -140,7 +207,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [go, index, total, contents, restoreFullscreenThemeFocus]);
+  }, [go, advance, total, contents, restoreFullscreenThemeFocus]);
   useEffect(() => {
     const changed = () => {
       const active = document.fullscreenElement === root.current;
@@ -157,30 +224,18 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       document.title = `${index + 1}/${total} — ${slide.title} · CodeShift EP${pad(ep.number)}`;
   }, [slide, index, total, ep.number]);
   useEffect(() => {
-    if (typeof BroadcastChannel === "undefined" || !slide) return;
+    if (!presenting || typeof BroadcastChannel === "undefined" || !slide) return;
     const channelName = `codeshift-presentation:${ep.id}`;
     const channel = new BroadcastChannel(channelName);
-    channel.postMessage(slide.id);
-    channel.close();
-  }, [slide, ep.id]);
-  useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const channelName = `codeshift-presentation:${ep.id}`;
-    const channel = new BroadcastChannel(channelName);
-    channel.addEventListener("message", (event: MessageEvent<string>) => {
-      if (!event.data) return;
-      const next = slides.find((item) => item.id === event.data);
-      if (next && next.id !== slide?.id) {
-        void navigate({
-          to: "/episodes/$slug/slides",
-          params: { slug: ep.slug },
-          search: { slide: next.id },
-          resetScroll: false,
-        });
-      }
+    const publish = () => channel.postMessage({ slide: slide.id, step, last });
+    publish();
+    channel.addEventListener("message", (event) => {
+      if (event.data === "sync") publish();
+      if (event.data === "next") advance(1);
+      if (event.data === "previous") advance(-1);
     });
     return () => channel.close();
-  }, [ep.id, ep.slug, navigate, slide?.id, slides]);
+  }, [ep.id, presenting, advance, slide, step, last]);
   useEffect(() => {
     if (stage.current) stage.current.scrollTop = 0;
   }, [slide?.id]);
@@ -291,6 +346,32 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           <BookOpen />
           <span className="hidden md:inline">{reading ? "Slide view" : "Reading view"}</span>
         </Button>
+        {interactive && !reading && (
+          <Button
+            size="sm"
+            variant={live ? "secondary" : "ghost"}
+            aria-pressed={live}
+            aria-label="Live mode"
+            onClick={toggleLive}
+          >
+            Live{live && last > 0 ? ` ${step + 1}/${last + 1}` : ""}
+          </Button>
+        )}
+        {ep.id === "ep010" && !reading && (
+          <Button asChild variant="ghost" size="sm">
+            <Link
+              to="/episodes/$slug/slides"
+              params={{ slug: ep.slug }}
+              search={{ slide: slide.id, presenter: true }}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open presenter view in a new tab"
+            >
+              Presenter
+            </Link>
+          </Button>
+        )}
+        {liveStorageNotice && <span role="status">{liveStorageNotice}</span>}
         {resourceIndex >= 0 && (
           <Button
             variant="ghost"
@@ -354,7 +435,10 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         ref={stage}
         className="presentation-stage relative flex min-h-0 flex-1 items-center justify-center"
         onTouchStart={(e) => {
-          if (e.target instanceof Element && e.target.closest("a,button,input")) {
+          if (
+            e.target instanceof Element &&
+            e.target.closest("a,button,input,select,textarea,[data-lab]")
+          ) {
             touch.current = null;
             return;
           }
@@ -368,12 +452,34 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
           if (!start || !end) return;
           const dx = end.clientX - start.x,
             dy = end.clientY - start.y;
-          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1));
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) advance(dx < 0 ? 1 : -1);
         }}
       >
-        <div className="presentation-canvas">
+        <div
+          className="presentation-canvas"
+          onClick={(event) => {
+            if (!slide.labId && !interactive) return;
+            const anchor = event.target instanceof Element && event.target.closest("a");
+            if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const href = anchor.getAttribute("href");
+            if (!href) return;
+            const url = new URL(href, window.location.href);
+            if (url.pathname !== `/episodes/${ep.slug}/slides`) return;
+            const destination = slides.findIndex((s) => s.id === url.searchParams.get("slide"));
+            if (destination < 0) return;
+            event.preventDefault();
+            go(destination);
+          }}
+        >
           <Scaled>
-            <SlideFrame ep={ep} slide={slide} index={index} total={total} />
+            <SlideFrame
+              ep={ep}
+              slide={slide}
+              index={index}
+              total={total}
+              step={presenting ? step : Infinity}
+            />
+            {!reading && (!presenting || step === last) && lab}
             {!reading && slide.pollId ? (
               <EpisodeLivePollPanel
                 key={slide.id}
@@ -397,6 +503,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <article
           className={reading ? "presentation-reading w-full self-start px-5 py-7" : "sr-only"}
           aria-label="Slide reading view"
+          aria-hidden={presenting}
         >
           <p className="eyebrow">
             {slide.part === "resources" ? "Resources & references" : slide.section}
@@ -421,6 +528,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               <p className="mt-2 leading-relaxed text-muted-foreground">{slide.topics}</p>
             </div>
           )}
+          {reading && lab}
           {!slide.pollId && (
             <div className="mt-6 divide-y">
               {slide.entries.map((e, n) => (
@@ -641,8 +749,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <Button
           variant="outline"
           className="h-11 w-11"
-          onClick={() => go(index - 1)}
-          disabled={index === 0}
+          onClick={() => advance(-1)}
+          disabled={index === 0 && step === 0}
           aria-label="Previous slide"
           aria-keyshortcuts="ArrowLeft PageUp"
           title="Previous slide (←)"
@@ -662,8 +770,8 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <Button
           variant="outline"
           className="h-11 w-11"
-          onClick={() => go(index + 1)}
-          disabled={index === total - 1}
+          onClick={() => advance(1)}
+          disabled={index === total - 1 && step === last}
           aria-label="Next slide"
           aria-keyshortcuts="ArrowRight PageDown Space"
           title="Next slide (→)"

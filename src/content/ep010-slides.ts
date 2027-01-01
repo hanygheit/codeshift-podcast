@@ -1,4 +1,27 @@
 import type { BriefPage } from "./executive-briefs";
+import {
+  HOST_INPUTS,
+  categories,
+  planNote,
+  profileNote,
+  STARTING_100_HOUR_PLANS,
+  categoryKeys,
+  CAREER_PROFILES,
+  rankGaps,
+} from "./ep010-careers";
+import { decisions, defence, scenarios } from "./ep010-exercises";
+import { EP010_EVIDENCE } from "./ep010-evidence";
+import polls from "./polls/ep010";
+
+export const plans = Object.values(HOST_INPUTS).map((host, i) => ({
+  ...host,
+  title: host.confirmed ? (i ? "Ahmed" : "Hany") : `Plan ${i ? "B" : "A"}`,
+  label: host.confirmed ? "Confirmed plan" : "CodeShift draft for discussion",
+}));
+const exampleGaps = rankGaps(
+  CAREER_PROFILES["Junior full-stack"],
+  CAREER_PROFILES["Technical lead"],
+);
 
 const canvas = (
   id: string,
@@ -16,32 +39,40 @@ export const EP010_BRIEF: BriefPage[] = [
     [
       {
         title: "Before coding agents",
-        body: "Implementation speed was the visible engineering bottleneck.",
+        body: "Take a ticket. Write the feature. Hand over the code.",
       },
-      { title: "Today", body: "Agents implement, review, test and deploy bounded work." },
+      {
+        title: "Today",
+        body: "If AI can implement, review, test and deploy a feature, who decides it is right?",
+      },
       {
         title: "What engineers need next",
         body: "Frame the problem, specify outcomes, judge evidence and own consequences.",
       },
     ],
-    { takeaway: "The work does not disappear. It moves toward judgment and ownership." },
+    { takeaway: "CodeShift's interpretation · The job includes deciding what is worth shipping." },
   ),
   canvas(
     "time-capsule",
     "What We Said. What Actually Happened.",
     "01 / NINE EPISODES LATER",
     [
-      { title: "EP001 · Still valid", body: "Code is cheaper. Judgment is not." },
       {
-        title: "EP002 · Needs more emphasis",
-        body: "Six packages became five: AI Application Development is no longer optional for every engineer, but depth is role-dependent.",
+        title: "EP001 · Still valid",
+        body: "Code is cheaper. Judgment is not. → GitHub announced issue-to-merge work. → Show a spec, a decision and proof.",
       },
       {
-        title: "EP003 · Reconsider the implementation model",
-        body: "Generated is not verified. Longer runs require written success and stop conditions.",
+        title: "EP002 · Reconsider",
+        body: "Six packages; GenAI apps optional. → The foundations and programming packages merged; AI applications became a fifth group. → Use all five groups; set AI-app depth by role and goals.",
+      },
+      {
+        title: "EP003 · More emphasis",
+        body: "Generated is not verified. → Longer autonomous runs. → Set success and stop conditions before starting.",
       },
     ],
-    { takeaway: "Look for the recommendation, not the prediction." },
+    {
+      takeaway: "CodeShift's recommendation · Make judgment visible in the work you leave behind.",
+    },
   ),
   canvas(
     "nine-episodes",
@@ -56,7 +87,11 @@ export const EP010_BRIEF: BriefPage[] = [
       { title: "EP006", body: "Design decisions", url: "/episodes/ep006" },
       { title: "EP007", body: "Code review", url: "/episodes/ep007" },
       { title: "EP008", body: "Business analysis", url: "/episodes/ep008" },
-      { title: "EP009", body: "Testing and delivery", url: "/episodes/ep009" },
+      {
+        title: "EP009 · The Code Is Done. Are We Ready to Go Live?",
+        body: "Production readiness, testing and delivery",
+        url: "/episodes/ep009",
+      },
     ],
     { takeaway: "One system of intent, evidence, review and responsibility." },
   ),
@@ -64,17 +99,11 @@ export const EP010_BRIEF: BriefPage[] = [
     "timeline-2026",
     "2026 in Ten Dates",
     "02 / 2026 IN REVIEW",
-    [
-      { title: "February", body: "Codex app · Claude agent teams · StrongDM factory" },
-      { title: "April", body: "Cursor 3 rebuilds around agents" },
-      { title: "May", body: "Antigravity 2.0 subagents, CLI and SDK" },
-      { title: "July", body: "MCP 2026-07-28" },
-      { title: "August", body: "Anthropic AI-native SDLC playbook" },
-      { title: "October", body: "Agent Skills donated · GitHub Copilot app" },
-      { title: "November", body: "Anthropic Fable/Mythos · Microsoft Ignite · Azure DevOps" },
-      { title: "December", body: "GPT-6.3 Astra · Claude Opus 5.6 / Sonnet 5.6" },
-    ],
-    { takeaway: "Five on-air stops: February · May · July · November · December." },
+    EP010_EVIDENCE.filter((item) => item.onAir).map((item) => ({
+      title: `${item.date} · ${item.headline}`,
+      body: `${item.label}: ${item.fact}\nCodeShift's interpretation: ${item.meaning}`,
+      url: item.source,
+    })),
   ),
   canvas(
     "evidence-agents",
@@ -155,12 +184,13 @@ export const EP010_BRIEF: BriefPage[] = [
     "hosts-verdict",
     "Most Useful. Most Overrated.",
     "02 / 2026 IN REVIEW",
-    [
-      { title: "Hany · Most useful", body: "Revealed live" },
-      { title: "Hany · Most overrated", body: "Revealed live" },
-      { title: "Ahmed · Most useful", body: "Revealed live" },
-      { title: "Ahmed · Most overrated", body: "Revealed live" },
-    ],
+    plans.flatMap((host, i) => [
+      { title: `${i ? "Ahmed" : "Hany"} · Most useful`, body: host.usefulTool ?? "Revealed live" },
+      {
+        title: `${i ? "Ahmed" : "Hany"} · Most overrated`,
+        body: host.overratedTool ?? "Revealed live",
+      },
+    ]),
     { takeaway: "These are host opinions, not evidence rankings." },
   ),
   canvas(
@@ -207,7 +237,10 @@ export const EP010_BRIEF: BriefPage[] = [
       { title: "Deployment", body: "EP009 · rollout, rollback and readiness" },
       { title: "Ownership", body: "EP005 · security and accountable release" },
     ],
-    { takeaway: "Judgment stays critical around intent, integration, review and production." },
+    {
+      takeaway:
+        "CodeShift's interpretation · Who checks that the faster implementation solves the right problem?",
+    },
   ),
   canvas(
     "software-factory",
@@ -233,32 +266,34 @@ export const EP010_BRIEF: BriefPage[] = [
     "defend-solution",
     "Can You Defend What Your Agent Built?",
     "03 / BEYOND CODING",
-    [
-      { title: "Illustrative endpoint", body: "Cancel order and refund" },
-      { title: "Compiles", body: "The happy path passes" },
-      {
-        title: "Defence is missing",
-        body: "Rule, retry, authorization, evidence, alerting and rollback",
-      },
-    ],
-    { takeaway: "A passing implementation is not proof that the business process is correct." },
+    defence,
+    {
+      labId: "defend-solution",
+      subtitle:
+        "Illustrative agent-built endpoint · Cancel order and refund. It compiles. Happy-path tests pass.",
+      takeaway: "CodeShift's recommendation · Defend the business outcome, not just the build.",
+    },
   ),
   canvas(
     "ask-codeshift",
     "Case Study: Ask CodeShift",
     "03 / BEYOND CODING",
     [
+      ...scenarios.slice(0, 2).map((s) => ({
+        title: s.question,
+        body: s.answer,
+        ...(s.episode ? { url: `/episodes/${s.episode}/slides?slide=${s.slide}` } : {}),
+      })),
       {
-        title: "Before code",
-        body: "Scenarios: an episode answers the question; an episode does not",
-      },
-      { title: "Architecture", body: "Search · retrieve · cite · decide · evaluate · refuse" },
-      {
-        title: "Planned demonstration",
-        body: "Prepared from EP001–EP009; not launched or running",
+        title: "Architecture, not running here",
+        body: "Retrieve passages → build context → generate with citations or refuse → evaluate → monitor.",
       },
     ],
-    { takeaway: "The project is an evidence problem before it is a generation problem." },
+    {
+      labId: "ask-codeshift",
+      subtitle: "Planned project · Demonstration mode: prepared answer, no live AI",
+      takeaway: "CodeShift's recommendation · Write both scenarios before building the search.",
+    },
   ),
   canvas(
     "what-differentiates",
@@ -374,10 +409,10 @@ export const EP010_BRIEF: BriefPage[] = [
     "04 / BEYOND YOUR STACK",
     [
       { title: "Static example", body: "Junior full-stack compared with Technical Lead" },
-      { title: "Largest gaps", body: "Architecture · testing · domain knowledge" },
+      { title: "Largest gaps", body: exampleGaps.map((g) => `${g.name} +${g.gap}`).join(" · ") },
       { title: "Next focus", body: "Close the most weighted gaps through a real bounded project" },
     ],
-    { takeaway: "Interactive comb assessment is available after the live episode." },
+    { labId: "comb-builder", takeaway: profileNote },
   ),
   canvas(
     "three-ai-skills",
@@ -421,7 +456,8 @@ export const EP010_BRIEF: BriefPage[] = [
     ],
     {
       pollId: "guess-the-job-title",
-      takeaway: "Live poll 1 · Do not reveal the company or answer on the static slide.",
+      subtitle: `${polls[0]!.question}\nEmbed closely with customer teams, understand their needs\nContribute directly in the code when progress or clarity depends on it\nMake trade-offs between scope, speed, and quality`,
+      takeaway: "Illustrative role clues · compare responsibilities, not employer names.",
     },
   ),
   canvas(
@@ -435,51 +471,60 @@ export const EP010_BRIEF: BriefPage[] = [
       },
       {
         title: "Round 3",
-        body: "Own features end-to-end, from idea to production · Distinguish good and bad UX",
+        body: "You'll own features end-to-end, from idea to production · You can distinguish between good and bad UX",
       },
       {
         title: "Round 4",
-        body: "Review AI-generated code critically · Front-end experience is not required, but the right mindset is",
+        body: "Review AI-generated code critically · prioritize correctness over coding speed",
       },
     ],
-    { takeaway: "Answer in the YouTube chat. The next slide reveals the role, company and level." },
+    {
+      subtitle: "Illustrative role clues · guess the role family from the responsibilities.",
+      takeaway: "Answer in the YouTube chat. The next slide reveals each role family.",
+    },
   ),
   canvas(
     "guess-answers",
     "Titles Change. Requirements Tell You More.",
     "05 / BEYOND TRADITIONAL JOB TITLES",
     [
-      { title: "Round 2", body: "Applied AI Engineer · ContactMonkey · Toronto · 3+ years" },
-      { title: "Round 3", body: "AI Product Engineer · Leadtech · remote · 2–5 years" },
+      {
+        title: "Round 2",
+        body: "Applied AI Engineer · evaluation harnesses · turns production failures into evals",
+      },
+      {
+        title: "Round 3",
+        body: "AI Product Engineer · end-to-end features · product and UX judgment",
+      },
       {
         title: "Round 4",
-        body: "AI-Native Software Engineer (Full-Stack) · Vertex Technologies · Cairo · 3+ years",
+        body: "AI-Native Software Engineer · reviews AI code · owns quality",
       },
     ],
-    { takeaway: "Dated listings: they are not a complete picture of the market." },
+    {
+      subtitle: "Compare your guesses with the responsibilities in rounds 2–4.",
+      takeaway: "Illustrative role clues · compare responsibilities, not employer names.",
+    },
   ),
   canvas(
     "hiring-check",
-    "What Employers Actually Ask For",
+    "Signals Behind Emerging Role Titles",
     "05 / BEYOND TRADITIONAL JOB TITLES",
     [
       {
         title: "Forward Deployed Engineer",
-        body: "Customer delivery · LLM deployment · 5+ years · up to 50% travel",
+        body: "Customer delivery · LLM deployment · hands-on engineering",
       },
       {
         title: "Solutions Architect (.NET)",
-        body: "Cloud · security · messaging · 8+ years · no AI requirement listed",
+        body: ".NET · cloud · security · messaging",
       },
       {
         title: "Backend / Full-Stack",
-        body: "Distributed systems · testing · delivery · 3+ years",
+        body: "Distributed systems · testing · delivery",
       },
     ],
-    {
-      takeaway:
-        "Starting sample: 6 listings · Egypt, UAE and international · checked 31 December 2026.",
-    },
+    { takeaway: "Illustrative role families · assess scope, ownership and evidence." },
   ),
   canvas(
     "first-25-hours",
@@ -494,7 +539,7 @@ export const EP010_BRIEF: BriefPage[] = [
     ],
     {
       pollId: "first-25-hours",
-      takeaway: "Live poll 2 · Results stay hidden until both plans have been shown.",
+      subtitle: `${polls[1]!.question}\nIllustrative persona · .NET backend · 3 years · Copilot daily · 4 h/week for 25 weeks`,
     },
   ),
   canvas(
@@ -502,50 +547,45 @@ export const EP010_BRIEF: BriefPage[] = [
     "Two Hosts. Two Plans.",
     "06 / THE CODESHIFT 100-HOUR CHALLENGE",
     [
+      ...plans.map((host) => ({
+        title: `${host.title} · ${host.label}`,
+        body: [
+          ...Object.values(host.plan).map((hours, i) => `${hours} h · ${host.activities[i]}`),
+          host.proof,
+          host.shift,
+        ].join("\n"),
+      })),
       {
-        title: "Plan A",
-        body: "Foundations 10 · Development 15 · Agentic 30 · Architecture 15 · AI Apps 30",
-      },
-      {
-        title: "Plan B",
-        body: "Foundations 30 · Development 20 · Agentic 10 · Architecture 30 · AI Apps 10",
+        title: "Return to the audience poll",
+        body: "",
+        url: "/episodes/ep010/slides?slide=first-25-hours",
       },
     ],
-    { takeaway: "CodeShift editorial recommendation, not an empirically optimal schedule." },
+    { takeaway: planNote },
   ),
   canvas(
     "next-100-hours",
     "Your Next 100 Hours Matter",
     "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    [
-      {
-        title: "Choose a level",
-        body: "Student · Junior · Mid-level · Senior · Lead · AI engineering",
-      },
-      {
-        title: "Choose a direction",
-        body: "Rebalance the five groups, add weekly hours and produce milestones",
-      },
-      { title: "Static example", body: "Mid-level · 4 hours/week · 25 weeks" },
-    ],
-    { takeaway: "The plan is credible only when it produces visible evidence." },
+    Object.entries(STARTING_100_HOUR_PLANS).map(([title, plan]) => ({
+      title,
+      body: categoryKeys.map((k) => `${categories[k]}: ${plan[k]} h`).join("\n"),
+    })),
+    { labId: "next-100-hours", takeaway: planNote },
   ),
   canvas(
     "career-decisions",
     "Which One Would You Pick?",
     "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    [
-      {
-        title: "Junior · 10 hours",
-        body: "A framework, tests and debugging, or agent framework learning?",
-      },
-      {
-        title: "Senior backend",
-        body: "A certificate, a real agent workflow, or two weeks of domain work?",
-      },
-      { title: "Tech lead", body: "More licences, shared standards, or one-team pilot?" },
-    ],
-    { takeaway: "No simply correct answer. Each option gains and costs something." },
+    decisions.map(({ title, options }) => ({
+      title,
+      body: options.map(([choice, gain, cost]) => `${choice}: ${gain}. Cost: ${cost}.`).join("\n"),
+    })),
+    {
+      labId: "career-decisions",
+      takeaway:
+        "CodeShift's interpretation · Choose the trade-off, not a universally correct answer.",
+    },
   ),
   canvas(
     "portfolio-2027",

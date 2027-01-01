@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { z } from "zod";
 import { PollView } from "@/components/poll-view";
+import { pollResultsSearchSchema } from "@/lib/poll-results-search";
 
 export const Route = createFileRoute("/polls/$slug/results")({
   beforeLoad: ({ params }) => {
@@ -20,15 +20,13 @@ export const Route = createFileRoute("/polls/$slug/results")({
         search: { slide: poll[1] },
       });
   },
-  validateSearch: z.object({
-    host: z.string().optional(),
-  }),
+  validateSearch: pollResultsSearchSchema,
   head: () => ({
     meta: [{ title: "Live Poll Results — CodeShift" }, { name: "robots", content: "noindex" }],
   }),
   component: function PollResults() {
     const { slug } = Route.useParams();
     const { host } = Route.useSearch();
-    return <PollView slug={slug} hostMode={host === "true"} />;
+    return <PollView slug={slug} hostMode={host === true || host === "true"} />;
   },
 });
