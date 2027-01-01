@@ -453,22 +453,12 @@ export const EP010_BRIEF: BriefPage[] = [
     "Your First Challenge in 2027",
     [
       {
-        title: "“Four students. Four weeks. One working application.”",
-        body: "WorxForge README. A knowledge platform built with technical mentorship during an ITWorx internship.",
+        title: "Two weeks. One working application.",
+        body: "Browse workshops, save a shortlist, book a place and cancel a booking.",
       },
       ...EP010_CHALLENGE_START.map((link) => ({ title: link.label, body: "", url: link.url })),
-      {
-        title: "Appendix A, p. 9",
-        body: "The learning plan",
-        url: "/ep010/worxforge-whitepaper-p09.jpg",
-      },
-      {
-        title: "Appendix B, p. 10",
-        body: "Videos R1 to R11",
-        url: "/ep010/worxforge-whitepaper-p10.jpg",
-      },
     ],
-    "Two weeks: study, then build Workshop Finder with a coding agent, in your own repository.",
+    "Workshop Finder is your own project, in your own repository. WorxForge is a reference.",
   ),
   page(
     "challenge",

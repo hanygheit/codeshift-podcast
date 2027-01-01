@@ -36,36 +36,79 @@ const cover: Draw = (c, s) => {
   c.link("https://youtube.com/live/S9jv0GSSDUo", "Watch EP010", 56, 122, 1100, 490);
 };
 
-const worxforge: Draw = (c, s) => {
+/** The two weeks as a calendar, with the finished app and the reference links below. */
+const challengeStart: Draw = (c, s) => {
   const quote = s.entries[0]!;
-  c.glow(1440, 560, 340, "teal");
-  (["4", "4", "1"] as const).forEach((n, i) => {
-    const ink = (["primary", "teal", "amber"] as Ink[])[i]!;
-    const x = 56 + i * 316;
-    c.box(x, 232, 296, 236, { fill: ink, alpha: 0.14 });
-    c.text(n, x, 236, 296, 150, { size: 140, bold: true, color: ink, align: "center" });
-    c.text(["students", "weeks", "working application"][i]!, x + 10, 386, 276, 70, {
-      size: 31,
-      bold: true,
-      align: "center",
-    });
+  const weeks: [string, string, Ink, [string, string, number][]][] = [
+    [
+      "Week 1",
+      "Study",
+      "primary",
+      [
+        ["C#", "braces", 1],
+        ["EF Core", "database", 1],
+        ["API", "webhook", 1],
+        ["React", "app-window", 1],
+        ["Copilot", "bot", 1],
+        ["Connect the pieces", "route", 2],
+      ],
+    ],
+    [
+      "Week 2",
+      "Build",
+      "teal",
+      [
+        ["Requirements", "clipboard-list", 1],
+        ["Build with a coding agent", "hammer", 4],
+        ["Test and share", "rocket", 2],
+      ],
+    ],
+  ];
+  weeks.forEach(([label, goal, ink, parts], row) => {
+    const y = 226 + row * 184;
+    c.box(56, y, 270, 168, { fill: ink });
+    c.text(label, 84, y + 22, 220, 58, { size: 44, bold: true, color: "background" });
+    c.text(goal, 84, y + 84, 220, 56, { size: 36, color: "background" });
+    let day = 0;
+    for (const [name, icon, days] of parts) {
+      const x = 342 + day * 219.4;
+      const w = days * 219.4 - 14;
+      const first = row * 7 + day + 1;
+      c.arrive(
+        { dx: -40, dy: 0 },
+        () => {
+          c.box(x, y, w, 168, { fill: ink, alpha: 0.15 });
+          c.text(
+            days > 1 ? `Days ${first}–${first + days - 1}` : `Day ${first}`,
+            x + 18,
+            y + 14,
+            w - 90,
+            40,
+            {
+              size: 26,
+              mono: true,
+              color: ink,
+            },
+          );
+          c.icon(icon, x + w - 62, y + 16, 42, ink);
+          c.text(name, x + 18, y + 72, w - 30, 80, { size: days > 1 ? 36 : 27, bold: true });
+        },
+        (first - 1) * 0.07,
+      );
+      day += days;
+    }
   });
-  c.text(quote.title, 56, 486, 928, 50, { size: 31, bold: true });
-  c.text(quote.body, 56, 536, 928, 80, { size: 27, color: "muted", top: true });
+  c.glow(300, 750, 200, "teal");
+  c.workshop(84, 606, 0.72, "saved");
+  c.text(quote.title, 470, 604, 1394, 62, { size: 46, bold: true });
+  c.text(quote.body, 470, 668, 1394, 48, { size: 29, color: "muted" });
   EP010_CHALLENGE_START.forEach(({ label, url }, i) => {
-    const y = 634 + i * 66;
-    c.box(56, y, 928, 56, { fill: "panel2", r: 16 });
-    c.icon(["github", "file-text", "network", "code"][i]!, 76, y + 11, 34, "teal");
-    c.text(`${label} >`, 128, y, 840, 56, { size: 29, bold: true });
-    c.link(url, label, 56, y, 928, 56);
-  });
-  s.entries.slice(5).forEach(({ title, body, url }, i) => {
-    const x = 1036 + i * 424;
-    c.box(x - 8, 224, 420, 590, { fill: "teal", alpha: 0.4, r: 14 });
-    c.image(url!, x, 232, 404, 404 * (1521 / 1075));
-    c.text(`${title} >`, x, 820, 404, 40, { size: 28, bold: true, color: "teal" });
-    c.text(body, x, 858, 404, 34, { size: 26 });
-    c.link(url, `${title}: ${body}`, x, 232, 404, 660);
+    const x = 470 + (i % 2) * 704;
+    const y = 738 + Math.floor(i / 2) * 88;
+    c.box(x, y, 690, 74, { fill: "panel2", r: 18 });
+    c.icon(["github", "file-text", "network", "code"][i]!, x + 22, y + 18, 38, "teal");
+    c.text(`${label} >`, x + 76, y, 606, 74, { size: 27, bold: true });
+    c.link(url, label, x, y, 690, 74);
   });
 };
 
@@ -203,7 +246,7 @@ const share: Draw = (c, s) => {
 const SCENES: Record<string, Draw> = {
   ...PLAYBOOK_SCENES,
   ...FACTORY_SCENES,
-  "worxforge-case": worxforge,
+  "worxforge-case": challengeStart,
   "learning-week": week1,
   "workshop-finder": week2,
   "copilot-prompt": starterPrompt,

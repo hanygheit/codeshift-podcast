@@ -75,8 +75,6 @@ describe("EP010", () => {
     const expected: Record<string, number> = {
       "/ep010/2026-timeline.webp": 512 / 640,
       "/ep010/Agentic-Software-Engineer.webp": 1600 / 1054,
-      "/ep010/worxforge-whitepaper-p09.jpg": 1075 / 1521,
-      "/ep010/worxforge-whitepaper-p10.jpg": 1075 / 1521,
     };
     const images = deck.flatMap((item) =>
       item.nodes.flatMap((node) =>
@@ -109,6 +107,27 @@ describe("EP010", () => {
       /New Rules|New Skills|three weeks|Week [34]|100[- ]hour|Ask CodeShift/i,
     );
     expect(existsSync("src/content/ep010-notes.ts")).toBe(false);
+  });
+
+  it("gives the challenge one duration, two weeks, everywhere viewers look", () => {
+    const shown = [
+      JSON.stringify(EP010),
+      JSON.stringify(EP010_BRIEF),
+      ...deck.flatMap((item) =>
+        item.nodes.flatMap((node) => (node.kind === "text" ? [node.lines.join(" ")] : [])),
+      ),
+      readFileSync("src/components/ep010-challenge.tsx", "utf8"),
+      readFileSync("public/ep010/CodeShift_EP010_Challenge_2027.md", "utf8"),
+      readFileSync("public/ep010/CodeShift_EP010_Resources.md", "utf8"),
+    ].join("\n");
+    expect(shown).not.toMatch(
+      /(four|\b4)[\s-]+(students?|weeks?|interns?)|internship|week [34]\b/i,
+    );
+    expect(shown).toMatch(/two weeks/i);
+    const page = deck.find((item) => item.id.endsWith("worxforge-case"))!;
+    const words = page.nodes.flatMap((node) => (node.kind === "text" ? node.lines : []));
+    expect(words).toEqual(expect.arrayContaining(["Week 1", "Week 2"]));
+    expect(words).not.toContain("4");
   });
 
   it("keeps every slide inside the canvas with readable text", () => {

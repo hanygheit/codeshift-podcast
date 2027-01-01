@@ -6,7 +6,7 @@
 
 Build a small app that lets a learner browse workshops, save a shortlist, book a place and cancel a booking. Use React, ASP.NET Core and EF Core with fictional data. One sample learner and a few workshops are enough.
 
-Use WorxForge as your learning reference. Its internship project was a knowledge platform. Workshop Finder is a separate two-week CodeShift challenge.
+Use WorxForge as your learning reference. Workshop Finder is a separate two-week CodeShift challenge.
 
 - [WorxForge repository and setup](https://github.com/itworx/WorxForge)
 - [Case study and learning plan • pp. 9–10](https://github.com/itworx/WorxForge/blob/main/docs/Whitepaper/WorxForge-Juniors-and-AI-Coding-Agents.pdf)
@@ -124,4 +124,4 @@ WorxForge uses a shared guest profile. Use a clean demo database if you run it. 
 - [R10 • Git and GitHub • freeCodeCamp.org](https://www.youtube.com/watch?v=RGOj5yH7evk)
 - [R11 • Advanced C# • Passionate Coders (optional)](https://www.youtube.com/playlist?list=PLsV97AQt78NQYhO7NqlBTrJX_Nsk3SmyY)
 
-The GitHub Copilot guides and additional documentation in this handout are CodeShift supplements. The original resource list illustrates what to study. It does not establish which lessons every intern completed.
+The GitHub Copilot guides and additional documentation in this handout are CodeShift supplements. The original resource list illustrates what to study.
