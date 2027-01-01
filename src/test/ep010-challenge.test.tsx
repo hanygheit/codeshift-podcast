@@ -5,6 +5,8 @@ import { Ep010Challenge } from "@/components/ep010-challenge";
 import {
   EP010_WEEK_1,
   EP010_WEEK_2,
+  EP010_VIDEOS,
+  splitLinks,
   EP010_STARTER_PROMPT,
   EP010_COMMENT_TEMPLATE,
 } from "@/content/ep010-challenge";
@@ -34,6 +36,24 @@ describe("EP010 challenge", () => {
     const files = hrefs.filter((href) => href.startsWith("/ep010/"));
     expect(files).toHaveLength(3);
     for (const file of files) expect(existsSync(`public${file}`), file).toBe(true);
+  });
+
+  it("puts all eleven WorxForge videos beside a day, by topic and creator", () => {
+    render(<Ep010Challenge />);
+    const videos = [...EP010_WEEK_1, ...EP010_WEEK_2].flatMap(
+      (step) => splitLinks(step.links).videos,
+    );
+    expect(videos.map((video) => video.url).sort()).toEqual(
+      EP010_VIDEOS.map((video) => video.url).sort(),
+    );
+    const shown = screen
+      .getAllByRole("list", { name: "WorxForge videos" })
+      .flatMap((list) => [...list.querySelectorAll("a")]);
+    for (const { url, name, creator } of videos) {
+      const link = shown.find((a) => a.getAttribute("href") === url);
+      expect(link, name).toHaveTextContent(name);
+      expect(link, name).toHaveTextContent(creator);
+    }
   });
 
   it("keeps checklist progress in the browser after a reload", () => {

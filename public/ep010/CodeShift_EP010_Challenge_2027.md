@@ -21,25 +21,25 @@ Open Appendix A on page 9 for the learning plan and Appendix B on page 10 for R1
 
 Model a workshop. Explain its ID, date and capacity. Keep saved items separate from bookings.
 
-[R1 • C# fundamentals](https://www.youtube.com/watch?v=DZHohhJDjHk&list=PLsV97AQt78NT0H8J71qe7edwRpAirfqOI) · [Types and objects](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/) · [WorxForge.Domain](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.Domain)
+[R1 • C# fundamentals • Passionate Coders](https://www.youtube.com/watch?v=DZHohhJDjHk&list=PLsV97AQt78NT0H8J71qe7edwRpAirfqOI) · [Types and objects](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/) · [WorxForge.Domain](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.Domain)
 
 ### Day 2 • Entity Framework Core
 
 Map a workshop and a saved item. Inspect a migration, store a record and query it from a fresh context.
 
-[R2 • EF Core](https://www.youtube.com/watch?v=I9eMtI_RnUQ&list=PL62tSREI9C-cHV28v-EqWinveTTAos8Pp) · [First EF app](https://learn.microsoft.com/en-us/ef/core/get-started/overview/first-app) · [WorxForge.Infrastructure](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.Infrastructure)
+[R2 • EF Core • DevCreed](https://www.youtube.com/watch?v=I9eMtI_RnUQ&list=PL62tSREI9C-cHV28v-EqWinveTTAos8Pp) · [First EF app](https://learn.microsoft.com/en-us/ef/core/get-started/overview/first-app) · [WorxForge.Infrastructure](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.Infrastructure)
 
 ### Day 3 • ASP.NET Core API
 
 Trace GET /workshops from the route through dependency injection to the query and JSON response.
 
-[R3 • ASP.NET Core](https://www.youtube.com/watch?v=YbRe4iIVYJk) · [Minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/tutorials/min-web-api?view=aspnetcore-10.0) · [WorxForge.API](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.API)
+[R3 • ASP.NET Core API • Julio Casal](https://www.youtube.com/watch?v=YbRe4iIVYJk) · [Minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/tutorials/min-web-api?view=aspnetcore-10.0) · [WorxForge.API](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.API)
 
 ### Day 4 • Web basics, JavaScript and React
 
 Fetch the workshop list. Show loading, empty and error states. Use a component and a hook to update the view.
 
-[R4 • Web](https://www.youtube.com/watch?v=_GTMOmRrqkU) · [R5 • ES6](https://www.youtube.com/watch?v=NCwa_xi0Uuc) · [R6 • JS for React](https://www.youtube.com/watch?v=m55PTVUrlnA) · [R7 • React](https://www.youtube.com/watch?v=dCLhUialKPQ) · [WorxForge.UI](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.UI)
+[R4 • HTML, CSS and JavaScript • devdojo](https://www.youtube.com/watch?v=_GTMOmRrqkU) · [R5 • Modern JavaScript • Programming with Mosh](https://www.youtube.com/watch?v=NCwa_xi0Uuc) · [R6 • JavaScript for React • PedroTech](https://www.youtube.com/watch?v=m55PTVUrlnA) · [R7 • React components and hooks • JavaScript Mastery](https://www.youtube.com/watch?v=dCLhUialKPQ) · [WorxForge.UI](https://github.com/itworx/WorxForge/tree/main/src/WorxForge.UI)
 
 ### Day 5 • GitHub Copilot
 
@@ -59,19 +59,19 @@ Trace one request from React through the API to the database. Explain the data f
 
 Describe the learner’s goal. Ask the agent for user stories, acceptance criteria and open questions. Agree on the rules and save them in README.md.
 
-[User stories](https://www.agilealliance.org/glossary/user-stories/) · [R8 • Architecture](https://www.youtube.com/watch?v=fe4iuaoxGbA) · [R10 • Git](https://www.youtube.com/watch?v=RGOj5yH7evk) · [WorxForge architecture](https://github.com/itworx/WorxForge/blob/main/docs/architecture.md)
+[User stories](https://www.agilealliance.org/glossary/user-stories/) · [R8 • Clean Architecture • Milan Jovanović](https://www.youtube.com/watch?v=fe4iuaoxGbA) · [R10 • Git and GitHub • freeCodeCamp.org](https://www.youtube.com/watch?v=RGOj5yH7evk) · [WorxForge architecture](https://github.com/itworx/WorxForge/blob/main/docs/architecture.md)
 
 ### Days 9–12 • Build Workshop Finder with GitHub Copilot.
 
 Connect React to an ASP.NET Core API and an EF Core database. Build browsing and saving first, then booking and cancellation. Test each feature as you go.
 
-[R9 • xUnit](https://www.youtube.com/watch?v=2Wp8en1I9oQ) · [Integration tests](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) · [App secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [WorxForge tests](https://github.com/itworx/WorxForge/tree/main/src/Tests)
+[R9 • xUnit testing • Nick Chapsas](https://www.youtube.com/watch?v=2Wp8en1I9oQ) · [Integration tests](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0) · [App secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [WorxForge tests](https://github.com/itworx/WorxForge/tree/main/src/Tests)
 
 ### Days 13–14 • Test, document and share.
 
 Run the app from a fresh checkout with fictional data. Check that saving leaves capacity unchanged. Document setup and tests, then push your work to GitHub.
 
-[GitHub workflow](https://docs.github.com/en/get-started/start-your-journey/hello-world) · [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide) · [React](https://react.dev/learn) · [R11 • Advanced C#](https://www.youtube.com/playlist?list=PLsV97AQt78NQYhO7NqlBTrJX_Nsk3SmyY)
+[GitHub workflow](https://docs.github.com/en/get-started/start-your-journey/hello-world) · [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide) · [React](https://react.dev/learn) · [R11 • Advanced C# • Passionate Coders (optional)](https://www.youtube.com/playlist?list=PLsV97AQt78NQYhO7NqlBTrJX_Nsk3SmyY)
 
 ### Starter prompt for your coding agent
 

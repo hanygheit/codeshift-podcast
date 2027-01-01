@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Download } from "lucide-react";
+import { Copy, Download, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   EP010_COMMENT_TEMPLATE,
@@ -11,6 +11,7 @@ import {
   EP010_FIRST_COMMIT,
   EP010_VIDEOS,
   EP010_STARTER_PROMPT,
+  splitLinks,
   type ChallengeLink,
   type ChallengeStep,
 } from "@/content/ep010-challenge";
@@ -38,6 +39,40 @@ function Links({ links }: { links: ChallengeLink[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One day's links: WorxForge videos by topic and creator, then documentation and code. */
+function StudyLinks({ links }: { links: ChallengeLink[] }) {
+  const { videos, others } = splitLinks(links);
+  return (
+    <>
+      {videos.length > 0 && (
+        <ul className="mt-3 grid gap-2" aria-label="WorxForge videos">
+          {videos.map(({ url, ref, name, creator }) => (
+            <li key={url}>
+              <a
+                className="group flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm transition-colors hover:border-teal"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Play className="h-4 w-4 shrink-0 text-teal" aria-hidden="true" />
+                <span>
+                  <span className="block font-semibold text-teal group-hover:underline">
+                    {name}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {creator} · {ref}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && <Links links={others} />}
+    </>
   );
 }
 
@@ -76,13 +111,18 @@ export function Ep010Challenge() {
       <span>{label}</span>
     </label>
   );
-  const step = ({ id, label, topic, task, note, links }: ChallengeStep) => (
+  const step = ({ id, label, topic, concepts, task, note, links }: ChallengeStep) => (
     <li key={id} className="border-b py-4">
       <div className="font-semibold">{check(id, `${label} · ${topic}`)}</div>
       <div className="pl-8">
+        {concepts && (
+          <p className="mb-1 text-sm">
+            <span className="font-semibold">WorxForge topics:</span> {concepts}
+          </p>
+        )}
         <p className="text-sm leading-relaxed text-muted-foreground">{task}</p>
         {note && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{note}</p>}
-        {links.length > 0 && <Links links={links} />}
+        <StudyLinks links={links} />
       </div>
     </li>
   );

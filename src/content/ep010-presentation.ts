@@ -2,7 +2,13 @@ import ep001Cover from "@/assets/ep001.png.asset.json";
 import qr from "@/assets/ep010-challenge-qr.json";
 import { measureText, type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
 import { EP010_SUBTITLE, EP010_TITLE, EP010_TOPIC } from "./ep010-agenda";
-import { EP010_CHALLENGE_START, EP010_WEEK_1, EP010_WEEK_2 } from "./ep010-challenge";
+import {
+  EP010_CHALLENGE_START,
+  EP010_WEEK_1,
+  EP010_WEEK_2,
+  splitLinks,
+  type ChallengeLink,
+} from "./ep010-challenge";
 import { frame, Scene, STAGES, takeaway } from "./ep010-draw";
 import { FACTORY_SCENES, machines } from "./ep010-factory";
 import { PLAYBOOK_SCENES } from "./ep010-playbook";
@@ -112,31 +118,50 @@ const challengeStart: Draw = (c, s) => {
   });
 };
 
+/** WorxForge videos as topic and creator rows, then the other links as chips. */
+const study = (c: Scene, links: ChallengeLink[], x: number, y: number, w: number) => {
+  const { videos, others } = splitLinks(links);
+  // One video gets a large card. Several share the same height.
+  const k = videos.length === 1 && w < 400 ? 1.4 : 1;
+  const pad = k > 1 ? 14 : 4;
+  for (const { ref, name, creator, url } of videos) {
+    c.box(x, y, w, 58 * k, { fill: "teal", alpha: 0.16, r: 14 });
+    c.text(name, x + pad, y + 2 * k, w - pad, 30 * k, { size: 22 * k, bold: true, nowrap: true });
+    c.icon("youtube", x + pad, y + 31 * k, 24 * k, "teal");
+    c.text(`${ref} · ${creator}`, x + pad + 4 + 28 * k, y + 29 * k, w - pad - 8 - 28 * k, 27 * k, {
+      size: k > 1 ? 26 : 22,
+      color: "teal",
+      nowrap: true,
+    });
+    c.link(url, `${name}, ${creator}`, x, y, w, 58 * k);
+    y += 58 * k + 6 * k;
+  }
+  c.chips(others, x, y, w, k > 1 ? 24 : 22);
+};
+
 /** Five study days as columns, then a weekend that joins them. */
 const week1: Draw = (c) => {
   const icons = ["braces", "database", "webhook", "app-window", "bot"];
-  EP010_WEEK_1.forEach(({ label, topic, task, links }, i) => {
+  EP010_WEEK_1.forEach(({ label, topic, concepts, task, links }, i) => {
     const ink = STAGES[i]![2];
     if (!links.length) {
       c.at(i, () => {
-        c.box(56, 790, 1808, 112, { fill: ink });
-        c.icon("route", 88, 818, 56, "background");
-        c.text(label, 168, 790, 180, 112, { size: 28, mono: true, color: "background" });
-        c.text(topic, 330, 790, 400, 112, { size: 36, bold: true, color: "background" });
-        c.text(task, 750, 790, 1090, 112, { size: 28, color: "background" });
+        c.box(56, 816, 1808, 90, { fill: ink });
+        c.icon("route", 84, 836, 50, "background");
+        c.text(label, 160, 816, 180, 90, { size: 28, mono: true, color: "background" });
+        c.text(topic, 322, 816, 400, 90, { size: 36, bold: true, color: "background" });
+        c.text(task, 742, 816, 1100, 90, { size: 27, color: "background" });
       });
       return;
     }
     c.at(i, () => {
       const x = 56 + i * 365;
-      c.box(x, 226, 348, 546, { fill: ink, alpha: 0.13 });
-      c.badge(icons[i]!, x + 62, 288, 42, ink, true);
-      c.text(label, x + 122, 262, 210, 52, { size: 30, mono: true, color: ink });
-      c.text(topic, x + 22, 338, 310, 82, { size: 32, bold: true });
-      c.text(task, x + 22, 422, 310, 118, { size: 24, color: "muted", top: true });
-      let y = 548;
-      if (links.length > 3) c.chips(links, x + 8, y, 340, 23);
-      else for (const item of links) y = c.chips([item], x + 8, y, 340, 24) + 12;
+      c.box(x, 226, 348, 578, { fill: ink, alpha: 0.13 });
+      c.badge(icons[i]!, x + 50, 272, 34, ink, true);
+      c.text(label, x + 98, 246, 230, 52, { size: 30, mono: true, color: ink });
+      c.text(topic, x + 18, 312, 318, 78, { size: 30, bold: true });
+      c.text(concepts!, x + 18, 392, 318, 92, { size: 24, color: "muted", top: true });
+      study(c, links, x + 4, 490, 340);
     });
   });
 };
@@ -175,10 +200,10 @@ const week2: Draw = (c) => {
         );
       c.disc(566, y + 100, 52, { fill: "background" });
       c.badge(icons[i]!, 566, y + 100, 46, ink, true);
-      c.text(label, 640, y + 12, 200, 48, { size: 29, mono: true, color: ink });
-      c.text(topic, 840, y + 12, 1000, 48, { size: 35, bold: true });
-      c.text(task, 640, y + 62, 1200, 84, { size: 28, color: "muted" });
-      c.chips(links, 640, y + 152, 1210, 25);
+      c.text(label, 640, y + 10, 400, 38, { size: 27, mono: true, color: ink });
+      c.text(topic, 640, y + 46, 670, 44, { size: 31, bold: true });
+      c.text(task, 640, y + 92, 670, 116, { size: 24, color: "muted", top: true });
+      study(c, links, 1330, y + 16, 520);
     }),
   );
 };

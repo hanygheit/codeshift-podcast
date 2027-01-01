@@ -10,6 +10,8 @@ export interface ChallengeStep {
   id: string;
   label: string;
   topic: string;
+  /** What to learn, as listed for this day in Appendix A of the WorxForge whitepaper. */
+  concepts?: string;
   task: string;
   note?: string;
   links: ChallengeLink[];
@@ -39,6 +41,7 @@ export const EP010_WEEK_1: ChallengeStep[] = [
     id: "day-1",
     label: "Day 1",
     topic: "C# and OOP",
+    concepts: "C# types, control flow, OOP and runtime",
     task: "Model a workshop. Explain its ID, date and capacity. Keep saved items separate from bookings.",
     links: [
       {
@@ -59,6 +62,7 @@ export const EP010_WEEK_1: ChallengeStep[] = [
     id: "day-2",
     label: "Day 2",
     topic: "Entity Framework Core",
+    concepts: "EF Core entities, DbContext, migrations and queries",
     task: "Map a workshop and a saved item. Inspect a migration, store a record and query it from a fresh context.",
     links: [
       {
@@ -79,6 +83,7 @@ export const EP010_WEEK_1: ChallengeStep[] = [
     id: "day-3",
     label: "Day 3",
     topic: "ASP.NET Core API",
+    concepts: "API routing, controllers, dependency injection and request flow",
     task: "Trace GET /workshops from the route through dependency injection to the query and JSON response.",
     links: [
       {
@@ -99,6 +104,7 @@ export const EP010_WEEK_1: ChallengeStep[] = [
     id: "day-4",
     label: "Day 4",
     topic: "Web basics, JavaScript and React",
+    concepts: "Web basics, JavaScript, React components, state and hooks",
     task: "Fetch the workshop list. Show loading, empty and error states. Use a component and a hook to update the view.",
     links: [
       {
@@ -127,6 +133,7 @@ export const EP010_WEEK_1: ChallengeStep[] = [
     id: "day-5",
     label: "Day 5",
     topic: "GitHub Copilot",
+    concepts: "Task context, clear instructions and examining generated changes",
     task: "Give Copilot a small task with examples. Predict the result, run the checks and explain what changed.",
     note: "Day 5 can use a tiny scratch project. Ask Copilot to add an empty-state message to the Day 4 screen. Keep one note per day about what you expected and what happened.",
     links: [
@@ -158,6 +165,7 @@ export const EP010_WEEK_2: ChallengeStep[] = [
     id: "day-8",
     label: "Day 8",
     topic: "Define requirements with your coding agent",
+    concepts: "Architecture and Git",
     task: "Describe the learner’s goal. Ask the agent for user stories, acceptance criteria and open questions. Agree on the rules and save them in README.md.",
     links: [
       {
@@ -182,6 +190,7 @@ export const EP010_WEEK_2: ChallengeStep[] = [
     id: "days-9-12",
     label: "Days 9–12",
     topic: "Build Workshop Finder with GitHub Copilot",
+    concepts: "Tests",
     task: "Connect React to an ASP.NET Core API and an EF Core database. Build browsing and saving first, then booking and cancellation. Test each feature as you go.",
     links: [
       {
@@ -206,6 +215,7 @@ export const EP010_WEEK_2: ChallengeStep[] = [
     id: "days-13-14",
     label: "Days 13–14",
     topic: "Test, document and share",
+    concepts: "Advanced C#",
     task: "Run the app from a fresh checkout with fictional data. Check that saving leaves capacity unchanged. Document setup and tests, then push your work to GitHub.",
     links: [
       {
@@ -319,3 +329,24 @@ export const EP010_VIDEOS: ChallengeLink[] = [
     url: "https://www.youtube.com/playlist?list=PLsV97AQt78NQYhO7NqlBTrJX_Nsk3SmyY",
   },
 ];
+
+export interface ChallengeVideo extends ChallengeLink {
+  ref: string;
+  name: string;
+  creator: string;
+}
+/** A step's links: WorxForge videos by topic and creator, then everything else. */
+export const splitLinks = (links: ChallengeLink[]) => {
+  const videos: ChallengeVideo[] = [];
+  const others: ChallengeLink[] = [];
+  for (const link of links) {
+    const video = EP010_VIDEOS.find((item) => item.url === link.url);
+    if (!video) {
+      others.push(link);
+      continue;
+    }
+    const [ref, name, creator] = video.label.split(" • ");
+    videos.push({ ...video, ref: ref!, name: name!, creator: creator! });
+  }
+  return { videos, others };
+};

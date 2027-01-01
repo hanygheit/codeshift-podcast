@@ -62,7 +62,9 @@ describe("EP010", () => {
       ["learning-week", EP010_WEEK_1],
       ["workshop-finder", EP010_WEEK_2],
     ] as const)
-      expect(urls(id)).toEqual(steps.flatMap((step) => step.links.map((link) => link.url)));
+      expect(urls(id).sort()).toEqual(
+        steps.flatMap((step) => step.links.map((link) => link.url)).sort(),
+      );
   });
 
   it("keeps old polls archived, with none live", () => {
