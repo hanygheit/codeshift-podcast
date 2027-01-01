@@ -1,631 +1,519 @@
 import type { BriefPage } from "./executive-briefs";
+import { ep010Section, type Ep010Segment } from "./ep010-agenda";
 import {
-  HOST_INPUTS,
-  categories,
-  planNote,
-  profileNote,
-  STARTING_100_HOUR_PLANS,
-  categoryKeys,
-  CAREER_PROFILES,
-  rankGaps,
-} from "./ep010-careers";
-import { decisions, defence, scenarios } from "./ep010-exercises";
-import { EP010_EVIDENCE } from "./ep010-evidence";
-import polls from "./polls/ep010";
+  EP010_WEEK_1,
+  EP010_CHALLENGE_START,
+  EP010_WEEK_2,
+  EP010_DEMO_CHECKLIST,
+  EP010_COMMENT_TEMPLATE,
+  EP010_STARTER_PROMPT,
+  type ChallengeStep,
+} from "./ep010-challenge";
 
-export const plans = Object.values(HOST_INPUTS).map((host, i) => ({
-  ...host,
-  title: host.confirmed ? (i ? "Ahmed" : "Hany") : `Plan ${i ? "B" : "A"}`,
-  label: host.confirmed ? "Confirmed plan" : "CodeShift draft for discussion",
-}));
-const exampleGaps = rankGaps(
-  CAREER_PROFILES["Junior full-stack"],
-  CAREER_PROFILES["Technical lead"],
-);
+const PLAYBOOK = "https://claude.com/resources/articles/the-ai-native-sdlc-playbook";
+const FACTORY = "https://factory.strongdm.ai/";
+const HARNESS = "https://openai.com/index/harness-engineering/";
+const EVALS = "https://www.anthropic.com/research/demystifying-evals-for-ai-agents";
+const COMMENTS = "https://youtube.com/live/S9jv0GSSDUo";
 
-const canvas = (
+type Entries = BriefPage["entries"];
+const page = (
+  segment: Ep010Segment,
   id: string,
   title: string,
-  section: string,
-  entries: BriefPage["entries"],
-  extra: Partial<BriefPage> = {},
-): BriefPage => ({ id, title, section, layout: "canvas", entries, ...extra });
+  entries: Entries,
+  takeaway?: string,
+  subtitle?: string,
+): BriefPage => ({
+  id,
+  title,
+  section: ep010Section(segment),
+  layout: "canvas",
+  entries,
+  ...(takeaway ? { takeaway } : {}),
+  ...(subtitle ? { subtitle } : {}),
+});
+
+/** Stage entries: what to ask the agent, the output, then the parts of the picture. */
+const stage = (
+  id: string,
+  title: string,
+  ask: string,
+  output: string,
+  picture: Entries,
+  takeaway: string,
+) =>
+  page(
+    "playbook",
+    id,
+    title,
+    [{ title: "Ask the agent", body: ask }, { title: "Output", body: output }, ...picture],
+    takeaway,
+  );
+
+const challengeEntries = (steps: ChallengeStep[]): Entries =>
+  steps.flatMap(({ label, topic, task, links }) => [
+    { title: `${label} · ${topic}`, body: task },
+    ...links.map((link) => ({ title: link.label, body: label, url: link.url })),
+  ]);
 
 export const EP010_BRIEF: BriefPage[] = [
-  canvas(
-    "hired-to-do",
-    "So What Exactly Are You Being Hired to Do?",
-    "01 / NINE EPISODES LATER",
-    [
-      {
-        title: "Before coding agents",
-        body: "Take a ticket. Write the feature. Hand over the code.",
-      },
-      {
-        title: "Today",
-        body: "If AI can implement, review, test and deploy a feature, who decides it is right?",
-      },
-      {
-        title: "What engineers need next",
-        body: "Frame the problem, specify outcomes, judge evidence and own consequences.",
-      },
-    ],
-    { takeaway: "CodeShift's interpretation · The job includes deciding what is worth shipping." },
-  ),
-  canvas(
-    "time-capsule",
-    "What We Said. What Actually Happened.",
-    "01 / NINE EPISODES LATER",
-    [
-      {
-        title: "EP001 · Still valid",
-        body: "Code is cheaper. Judgment is not. → GitHub announced issue-to-merge work. → Show a spec, a decision and proof.",
-      },
-      {
-        title: "EP002 · Reconsider",
-        body: "Six packages; GenAI apps optional. → The foundations and programming packages merged; AI applications became a fifth group. → Use all five groups; set AI-app depth by role and goals.",
-      },
-      {
-        title: "EP003 · More emphasis",
-        body: "Generated is not verified. → Longer autonomous runs. → Set success and stop conditions before starting.",
-      },
-    ],
-    {
-      takeaway: "CodeShift's recommendation · Make judgment visible in the work you leave behind.",
-    },
-  ),
-  canvas(
+  page(
+    "recap",
     "nine-episodes",
-    "Nine Episodes. One Agentic SDLC.",
-    "01 / NINE EPISODES LATER",
-    [
-      { title: "EP001", body: "How AI changes the SDLC", url: "/episodes/ep001" },
-      { title: "EP002", body: "Skills", url: "/episodes/ep002" },
-      { title: "EP003", body: "Coding agents", url: "/episodes/ep003" },
-      { title: "EP004", body: "Architecture", url: "/episodes/ep004" },
-      { title: "EP005", body: "Secure coding", url: "/episodes/ep005" },
-      { title: "EP006", body: "Design decisions", url: "/episodes/ep006" },
-      { title: "EP007", body: "Code review", url: "/episodes/ep007" },
-      { title: "EP008", body: "Business analysis", url: "/episodes/ep008" },
-      {
-        title: "EP009 · The Code Is Done. Are We Ready to Go Live?",
-        body: "Production readiness, testing and delivery",
-        url: "/episodes/ep009",
-      },
-    ],
-    { takeaway: "One system of intent, evidence, review and responsibility." },
-  ),
-  canvas(
-    "timeline-2026",
-    "2026 in Ten Dates",
-    "02 / 2026 IN REVIEW",
-    EP010_EVIDENCE.filter((item) => item.onAir).map((item) => ({
-      title: `${item.date} · ${item.headline}`,
-      body: `${item.label}: ${item.fact}\nCodeShift's interpretation: ${item.meaning}`,
-      url: item.source,
-    })),
-  ),
-  canvas(
-    "evidence-agents",
-    "From One Chat to a Team of Agents",
-    "02 / 2026 IN REVIEW",
+    "How We Got Here",
     [
       {
-        title: "Codex app",
-        body: "Run several agents at once with skills and scheduled automations.",
+        title: "EP001 • What should developers learn now?",
+        body: "As AI writes more code, engineers still decide what problem to solve.",
+        url: "https://www.youtube.com/live/bJTXs9y39Lw",
       },
       {
-        title: "Claude Code agent teams",
-        body: "A research-preview team of agents with Claude Opus 4.6.",
+        title: "EP002 • The New Developer Playbook",
+        body: "Connect the fundamentals to real projects and practice explaining your choices.",
+        url: "https://www.youtube.com/live/CohumEwctE4",
       },
-      { title: "Antigravity 2.0", body: "Subagents, a CLI and an SDK become platform features." },
+      {
+        title: "EP003 • From Prompt to Pull Request",
+        body: "Give a coding agent a bounded task, context and a way to check its work.",
+        url: "https://youtube.com/live/u114p0sd86I",
+      },
+      {
+        title: "EP004 • Inside Software Architecture",
+        body: "Trace a request across the system. Decide where each responsibility belongs.",
+        url: "https://youtube.com/live/GnvFox330Sg",
+      },
+      {
+        title: "EP005 • The Code Works. Is It Secure?",
+        body: "Limit agent permissions and check how the application protects its data.",
+        url: "https://youtube.com/live/uZOfVM5zcSw",
+      },
+      {
+        title: "EP006 • Inside the Design Review",
+        body: "Live order tracking exposed trade-offs between freshness, cost and scale.",
+        url: "https://youtube.com/live/e8a-nKB8UcQ",
+      },
+      {
+        title: "EP007 • Code Review 2.0",
+        body: "We connected quality metrics to the design decisions behind a change.",
+        url: "https://youtube.com/live/VsPRogprlT8",
+      },
+      {
+        title: "EP008 • Business Analysis 2.0",
+        body: "Turn business intent into clear rules, examples and acceptance criteria.",
+        url: "https://youtube.com/live/hIy10Cne7rg",
+      },
+      {
+        title: "EP009 • Software Testing and Project Delivery",
+        body: "Independent tests and user acceptance connect implementation to business needs.",
+        url: "https://youtube.com/live/IRY9T3MclaE",
+      },
     ],
+    "Each conversation added one part of the workflow. Select any episode to watch it.",
+  ),
+  page("recap", "one-request", "One Request, the Whole Workflow", [
+    { title: "“I want to save a workshop for later.”", body: "A learner, on a workshop site" },
+    { title: "What do they expect to happen?", body: "" },
+    { title: "Saved is not Booked", body: "We will need that difference at every stage." },
+  ]),
+  page(
+    "updates",
+    "updates-2026",
+    "Six Updates Worth a Closer Look",
+    [
+      {
+        title: "FEB • Codex app",
+        body: "Run tasks in parallel. Define the boundary of each task.",
+        url: "https://openai.com/index/introducing-the-codex-app/",
+      },
+      {
+        title: "MAY • Google Antigravity 2.0",
+        body: "Use specialized subagents. Decide what context they share.",
+        url: "https://developers.googleblog.com/all-the-news-from-the-google-io-2026-developer-keynote/",
+      },
+      {
+        title: "NOV • GitHub Copilot Fusion",
+        body: "Compare model routing on the same engineering task.",
+        url: "https://www.microsoft.com/en-us/thesource-developer/Event/624/route-and-orchestrate-models-with-github-copilot-fusion",
+      },
+      {
+        title: "DEC • OpenAI Skydive",
+        body: "Desktop actions make permission boundaries important.",
+        url: "https://openai.com/index/meet-skydive/",
+      },
+      {
+        title: "DEC • Anthropic Rattle",
+        body: "Rust-like research preview for verifying explicit contracts.",
+        url: "https://github.com/anthropics/rattle",
+      },
+      {
+        title: "DEC • Claude Opus and Sonnet 5.6",
+        body: "Compare new models with the same inputs and checks.",
+        url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+      },
+      {
+        title: "Our example of a contract",
+        body: "Saving leaves the number of available places unchanged.",
+      },
+      {
+        title: "Timeline by @AdamHoltererer",
+        body: "Supplied illustration, a third-party selection of model releases.",
+        url: "/ep010/2026-timeline.webp",
+      },
+    ],
+    "A practice for 2027: compare tools with the same task, the same input and the same checks.",
+  ),
+  page(
+    "playbook",
+    "playbook-loop",
+    "“I Want to Save a Workshop for Later.”",
+    [
+      { title: "Plan", body: "User story and two examples" },
+      { title: "Design", body: "Data model and API contract" },
+      { title: "Build", body: "One working feature" },
+      { title: "Test", body: "Repeatable acceptance tests" },
+      { title: "Deploy", body: "Setup guide and sample data" },
+      { title: "Maintain", body: "One measurable improvement" },
+      {
+        title: "Six stages: Anthropic, The AI-native SDLC playbook",
+        body: "The workshop feature and the outputs are CodeShift's example.",
+        url: PLAYBOOK,
+      },
+    ],
+    "Each stage leaves something the next stage can use. Maintain leads back to Plan.",
+  ),
+  stage(
+    "stage-plan",
+    "Plan: What Does “Save” Mean?",
+    "Surface the ambiguous terms in this request. Then confirm the meaning with a learner.",
+    "User story and two examples",
+    [
+      { title: "Saved", body: "It is on my shortlist.\n8 places before, 8 places after" },
+      { title: "Booked", body: "A place is reserved for me.\n8 places before, 7 places after" },
+    ],
+    "Saving creates a shortlist. It does not change capacity.",
+  ),
+  stage(
+    "stage-design",
+    "Design: Where Does the Shortlist Live?",
+    "Compare browser storage and a database for this shortlist.",
+    "Data model and API contract",
+    [
+      { title: "Profile", body: "Who is saving" },
+      { title: "SavedItem", body: "Profile + workshop" },
+      { title: "Booking", body: "Profile + workshop, uses a place" },
+      { title: "Workshop", body: "Date and capacity" },
+      { title: "Browser storage", body: "Stays on this device" },
+      { title: "Database", body: "Follows the profile across devices" },
+    ],
+    "If I open the site on another phone, should I find what I saved?",
+  ),
+  stage(
+    "stage-build",
+    "Build: Give the Agent One Complete Task",
+    "Connect the Save button to the API. Store a unique profile and workshop pair.",
+    "One working feature",
+    [
+      { title: "Save button", body: "React" },
+      { title: "API", body: "Accepts one workshop for this profile" },
+      { title: "Database", body: "One row per profile and workshop" },
+      { title: "Refresh", body: "The workshop still shows as saved" },
+    ],
+    "The task ends when the saved state survives a refresh.",
+  ),
+  stage(
+    "stage-test",
+    "Test: Check the Result and the Side Effects",
+    "Give an independent test agent the rule. Save twice and reload.",
+    "Repeatable acceptance tests",
+    [
+      { title: "Given", body: "a workshop with eight available places and an empty shortlist" },
+      { title: "When", body: "I save it twice and refresh" },
+      { title: "Then", body: "I see one saved item, eight available places and no new booking." },
+    ],
+    "One saved item is the result. An unchanged booking count is the side effect we check.",
+  ),
+  stage(
+    "stage-deploy",
+    "Deploy: Make the Setup Reproducible",
+    "Prepare a setup script. Run it in an isolated demo environment.",
+    "Setup guide and sample data",
+    [
+      { title: "1", body: "Fresh checkout" },
+      { title: "2", body: "Run the setup script" },
+      { title: "3", body: "Fresh database" },
+      { title: "4", body: "Fictional workshops" },
+      { title: "5", body: "The app runs" },
+    ],
+    "Can a colleague run it on the first day, without asking you?",
+  ),
+  stage(
+    "stage-maintain",
+    "Maintain: Learn from Actual Use",
+    "Group anonymized feedback and show what confuses learners.",
+    "One measurable improvement",
+    [
+      { title: "Finding", body: "Learners confuse Saved and Booked" },
+      { title: "Change", body: "“Saved” becomes “Saved to your list”" },
+      { title: "Measure", body: "Do fewer people ask if they are booked?" },
+      { title: "Back to Plan", body: "Add a clear message and a test for it" },
+    ],
+    "The loop closes: what we learn in use becomes the next plan.",
+  ),
+  page(
+    "factory",
+    "factory-idea",
+    "What Can We Reuse on the Next Feature?",
+    [
+      { title: "Specification", body: "Write the behavior once" },
+      { title: "Environment", body: "Make each run reproducible" },
+      { title: "Execution", body: "Keep the task small" },
+      { title: "Evaluation", body: "Describe the outcome independently" },
+      { title: "Feedback", body: "Preserve what the team learns" },
+      {
+        title: "Software Factory",
+        body: "A repeatable way to turn specifications into working changes, using agents, a prepared environment and independent behavioral checks.",
+      },
+      {
+        title: "Case study: StrongDM, Software Factories and the Agentic Moment",
+        body: "The workshop example is CodeShift's adaptation.",
+        url: FACTORY,
+      },
+    ],
+    "The feature changes every time. The setup around it does not have to.",
+  ),
+  page(
+    "factory",
+    "factory-specification",
+    "Specification: Write the Behavior Once",
+    [
+      {
+        title: "Save",
+        body: "The workshop is added to the shortlist.\nEvery booking stays as it was.",
+      },
+      {
+        title: "Remove",
+        body: "The workshop leaves the shortlist.\nEvery booking stays as it was.",
+      },
+    ],
+    "Two outcomes, each with an example. The same text guides the agent and the checks.",
+  ),
+  page(
+    "factory",
+    "factory-environment",
+    "Environment: Make Each Run Reproducible",
+    [
+      { title: "Clean workspace", body: "Every run starts the same way" },
+      { title: "Fictional records", body: "Workshops, profiles, bookings" },
+      { title: "Known toolchain", body: "Fixed versions" },
+      { title: "Start command", body: "Run the app" },
+      { title: "Test command", body: "Run the checks" },
+      { title: "Feedback", body: "The exact failure, back to the agent" },
+      {
+        title: "A separate case: OpenAI, Harness engineering",
+        body: "OpenAI's own account, not part of StrongDM's.",
+        url: HARNESS,
+      },
+    ],
+    "Harness: the workspace, tools, data and feedback an agent needs.",
+  ),
+  page(
+    "factory",
+    "factory-execution",
+    "Execution: Keep the Task Small",
+    [
+      { title: "UI", body: "Remove button on the shortlist" },
+      { title: "API", body: "Removes one saved item" },
+      { title: "Data store", body: "Deletes the saved item only" },
+      {
+        title: "Outside this task",
+        body: "Redesign the list, rename tables, change booking rules",
+      },
+    ],
+    "The smallest complete change still crosses the UI, the API and the data store.",
+  ),
+  page(
+    "factory",
+    "factory-evaluation",
+    "Evaluation: Describe the Outcome Independently",
+    [
+      { title: "Start", body: "I already have a booking" },
+      { title: "Save", body: "The same workshop" },
+      { title: "Remove", body: "From the shortlist" },
+      { title: "Fact 1", body: "The shortlist is empty" },
+      { title: "Fact 2", body: "My booking is unchanged" },
+      {
+        title: "If a check fails",
+        body: "Send the precise failure to the next attempt. Keep the case as a regression test. Set a limit on repeated attempts.",
+      },
+      {
+        title: "Anthropic, Designing evaluations for agents",
+        body: "More on agent evaluations",
+        url: EVALS,
+      },
+    ],
+    "I booked, then removed the workshop from Saved. My booking should still be there.",
+  ),
+  page(
+    "factory",
+    "factory-reuse",
+    "Next Feature: Group Saved Workshops by Topic",
+    [
+      { title: "Keep", body: "Clean workspace and toolchain" },
+      { title: "Keep", body: "Fictional records and setup" },
+      { title: "Keep", body: "Start and test commands" },
+      { title: "Keep", body: "Feedback and regression tests" },
+      { title: "New", body: "A saved workshop appears under its topic" },
+      { title: "New", body: "A topic with nothing saved" },
+      { title: "New", body: "Grouping leaves every booking unchanged" },
+    ],
+    "Keep the setup. Replace the examples that define success.",
+  ),
+  page(
+    "roles",
+    "fde-customer",
+    "Who Works Alongside the Customer?",
+    [
+      {
+        title: "A training provider keeps getting the same question",
+        body: "“I saved the workshop. Is my place booked?”",
+      },
+      {
+        title: "Forward Deployed Engineer (FDE)",
+        body: "Observes the support staff with the customer and tries clearer wording first.",
+      },
+      {
+        title: "Applied AI Engineer",
+        body: "Helps design the integration and the evaluations.",
+        url: "https://job-boards.greenhouse.io/anthropic/jobs/5057647008",
+      },
+      {
+        title: "Technical Deployment Lead",
+        body: "Aligns scope, stakeholders and outcome measures.",
+      },
+    ],
+    "Examples based on current Anthropic roles. Other employers may split the work differently.",
+  ),
+  page(
+    "roles",
+    "fde-pilot",
+    "From a Customer Problem to a Measurable Pilot",
+    [
+      {
+        title: "Observe",
+        body: "Record the time staff spend on a typical question, and the errors.",
+      },
+      { title: "Scope", body: "Draft answers only, using fictional records." },
+      { title: "Evaluate", body: "Compare answers with known records, including missing ones." },
+      { title: "Pilot", body: "Small group. Compare time and accuracy with the old way." },
+      {
+        title: "Your one-page pilot brief",
+        body: "The user problem, the simplest alternative, the baseline and the result.",
+      },
+    ],
+    "A CodeShift exercise. It is not part of Anthropic's curriculum.",
+  ),
+  page(
+    "roles",
+    "fde-path",
+    "Where to Learn the FDE Role",
+    [
+      {
+        title: "Claude Forward Deployed Engineer learning path",
+        body: "Anthropic's partner training. It may ask you to sign in, and access may vary.",
+        url: "https://anthropic-partners.skilljar.com/path/claude-fde",
+      },
+      {
+        title: "FDE field guide, from idea to deployment",
+        body: "Public. How Anthropic works with customers, from discovery to rollout.",
+        url: "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents",
+      },
+      {
+        title: "Anthropic careers",
+        body: "Read current role descriptions before you choose what to study.",
+        url: "https://www.anthropic.com/careers/jobs",
+      },
+    ],
+    "If the learning path asks for partner access, start with the field guide.",
+  ),
+  page("comb", "comb-shaped", "The Agentic Software Engineer", [
     {
-      takeaway:
-        "CodeShift interpretation: managing parallel work adds coordination and fresh-context review.",
+      title: "Comb-shaped skills model",
+      body: "Shared engineering skills across the top, and five disciplines below: Computer Science & Programming Foundations, Core Software Development, AI Literacy & Agentic Coding, System Design & Software Architecture, Developing AI Applications.",
+      url: "/ep010/Agentic-Software-Engineer.webp",
     },
-  ),
-  canvas(
-    "evidence-platforms",
-    "The Plumbing Grew Up",
-    "02 / 2026 IN REVIEW",
-    [
-      {
-        title: "MCP · 28 July",
-        body: "Stateless requests, extensions and tighter authorization describe an API-shaped integration protocol.",
-      },
-      {
-        title: "Microsoft · 17–20 November",
-        body: "Ignite and the Azure DevOps Copilot Code Review GA are two separate claims in the same week.",
-      },
-    ],
-    { takeaway: "The Azure DevOps post does not mention Ignite; keep the claims separate." },
-  ),
-  canvas(
-    "evidence-models",
-    "Stronger Models. Same Question.",
-    "02 / 2026 IN REVIEW",
-    [
-      {
-        title: "GPT-6.3 Astra · 11 December",
-        body: "Longer autonomous tasks make specification and stop conditions more important.",
-      },
-      {
-        title: "Claude Opus 5.6 / Sonnet 5.6 · 21 December",
-        body: "Capability rises while token prices remain the same as the previous versions.",
-      },
-    ],
     {
-      takeaway:
-        "CodeShift interpretation: better models reward clearer intent and stronger verification.",
+      title: "Choose one",
+      body: "Which part of Workshop Finder have you never built before?",
     },
-  ),
-  canvas(
-    "agent-stack",
-    "A Prompt Is the Smallest Part",
-    "02 / 2026 IN REVIEW",
-    [
-      { title: "Prompt", body: "The immediate request" },
-      { title: "Context", body: "Schema, callers and business meaning" },
-      { title: "Specification", body: "Outcomes, constraints and success conditions" },
-      { title: "Skills", body: "How this team writes migrations" },
-      { title: "Hooks", body: "Block edits to applied migrations" },
-      { title: "Tools / MCP", body: "Database or Jira boundaries" },
-      { title: "Harness", body: "Environment, steps and recovery" },
-      { title: "Agents", body: "Implement, then review with fresh context" },
-      { title: "Validation", body: "Tests, inspection and evidence" },
-    ],
-    {
-      takeaway:
-        "Example: add a column to customers. Context and verification decide whether it is safe.",
-    },
-  ),
-  canvas(
-    "hosts-verdict",
-    "Most Useful. Most Overrated.",
-    "02 / 2026 IN REVIEW",
-    plans.flatMap((host, i) => [
-      { title: `${i ? "Ahmed" : "Hany"} · Most useful`, body: host.usefulTool ?? "Revealed live" },
-      {
-        title: `${i ? "Ahmed" : "Hany"} · Most overrated`,
-        body: host.overratedTool ?? "Revealed live",
-      },
-    ]),
-    { takeaway: "These are host opinions, not evidence rankings." },
-  ),
-  canvas(
-    "assistant-to-system",
-    "From Autocomplete to Engineering System",
-    "03 / BEYOND CODING",
-    [
-      { title: "Autocomplete", body: "Predict the next token" },
-      { title: "AI chat", body: "Ask and explain" },
-      { title: "Coding assistant", body: "Edit inside a project" },
-      { title: "Coding agent", body: "Plan and execute bounded work" },
-      { title: "Multi-agent workflow", body: "Separate implementation and review" },
-      {
-        title: "AI-native engineering system",
-        body: "Specs, context, tools, verification and governance",
-      },
-    ],
-    { takeaway: "Bounded autonomy grows as verification and governance grow." },
-  ),
-  canvas(
-    "agentic-sdlc",
-    "Every Stage Leaves Evidence",
-    "03 / BEYOND CODING",
-    [
-      { title: "Plan", body: "intent.md · human frames the problem" },
-      { title: "Design", body: "spec.md · human chooses trade-offs" },
-      { title: "Build", body: "plan.md · agent implements a bounded change" },
-      { title: "Test", body: "Failure evidence · human accepts residual risk" },
-      { title: "Deploy", body: "Rollout and rollback evidence · human approves" },
-      { title: "Maintain", body: "Observability and ownership · human decides next action" },
-    ],
-    { takeaway: "Vendor playbook, according to Anthropic." },
-  ),
-  canvas(
-    "value-chain",
-    "Your Next Bottleneck Is Not Typing",
-    "03 / BEYOND CODING",
-    [
-      { title: "Problem", body: "Where the work creates value" },
-      { title: "Requirements", body: "EP008 · ambiguous rules" },
-      { title: "Architecture", body: "EP004 / EP006 · integration and trade-offs" },
-      { title: "Implementation", body: "AI speeds bounded code generation" },
-      { title: "Validation", body: "EP007 / EP009 · review and testing" },
-      { title: "Deployment", body: "EP009 · rollout, rollback and readiness" },
-      { title: "Ownership", body: "EP005 · security and accountable release" },
-    ],
-    {
-      takeaway:
-        "CodeShift's interpretation · Who checks that the faster implementation solves the right problem?",
-    },
-  ),
-  canvas(
-    "software-factory",
-    "Would You Ship Code No Human Wrote or Reviewed?",
-    "03 / BEYOND CODING",
+  ]),
+  page(
+    "challenge",
+    "worxforge-case",
+    "Your First Challenge in 2027",
     [
       {
-        title: "1 · Choose the first project",
-        body: "Payments service · internal report · landing page",
+        title: "“Four students. Four weeks. One working application.”",
+        body: "WorxForge README. A knowledge platform built with technical mentorship during an ITWorx internship.",
+      },
+      ...EP010_CHALLENGE_START.map((link) => ({ title: link.label, body: "", url: link.url })),
+      {
+        title: "Appendix A, p. 9",
+        body: "The learning plan",
+        url: "/ep010/worxforge-whitepaper-p09.jpg",
       },
       {
-        title: "2 · Compare the models",
-        body: "Anthropic playbook: human judgement above the loop. StrongDM: code and review are not human work.",
-      },
-      {
-        title: "3 · Start with bounded risk",
-        body: "Report first · landing page after human visual review · payments with human approval",
+        title: "Appendix B, p. 10",
+        body: "Videos R1 to R11",
+        url: "/ep010/worxforge-whitepaper-p10.jpg",
       },
     ],
-    { takeaway: "Both models begin with a good specification. They differ on who says ship." },
+    "Two weeks: study, then build Workshop Finder with a coding agent, in your own repository.",
   ),
-  canvas(
-    "defend-solution",
-    "Can You Defend What Your Agent Built?",
-    "03 / BEYOND CODING",
-    defence,
-    {
-      labId: "defend-solution",
-      subtitle:
-        "Illustrative agent-built endpoint · Cancel order and refund. It compiles. Happy-path tests pass.",
-      takeaway: "CodeShift's recommendation · Defend the business outcome, not just the build.",
-    },
+  page(
+    "challenge",
+    "learning-week",
+    "Week 1 • Study",
+    challengeEntries(EP010_WEEK_1),
+    "One topic a day, then two days to connect the pieces. Choose the lessons you need.",
   ),
-  canvas(
-    "ask-codeshift",
-    "Case Study: Ask CodeShift",
-    "03 / BEYOND CODING",
+  page(
+    "challenge",
+    "workshop-finder",
+    "Week 2 • Requirements and implementation with a coding agent",
+    challengeEntries(EP010_WEEK_2),
+    "Workshop Finder: browse, save, book and cancel, with fictional data. R11 is optional.",
+  ),
+  page(
+    "challenge",
+    "copilot-prompt",
+    "Your Day 8 Prompt, and What Success Looks Like",
     [
-      ...scenarios.slice(0, 2).map((s) => ({
-        title: s.question,
-        body: s.answer,
-        ...(s.episode ? { url: `/episodes/${s.episode}/slides?slide=${s.slide}` } : {}),
-      })),
-      {
-        title: "Architecture, not running here",
-        body: "Retrieve passages → build context → generate with citations or refuse → evaluate → monitor.",
-      },
+      { title: "Starter prompt for your coding agent", body: EP010_STARTER_PROMPT },
+      ...EP010_DEMO_CHECKLIST.map((body, i) => ({ title: `${i + 1}`, body })),
     ],
-    {
-      labId: "ask-codeshift",
-      subtitle: "Planned project · Demonstration mode: prepared answer, no live AI",
-      takeaway: "CodeShift's recommendation · Write both scenarios before building the search.",
-    },
+    "Copy the prompt and tick the checklist on the EP010 page.",
   ),
-  canvas(
-    "what-differentiates",
-    "Easier to Automate. Still Worth Understanding.",
-    "04 / BEYOND YOUR STACK",
+  page(
+    "challenge",
+    "share-project",
+    "Share Your GitHub Repo and Feedback",
     [
+      ...EP010_COMMENT_TEMPLATE.split("\n").map((line) => {
+        const [title, body] = line.split(": ");
+        return { title: title!, body: body! };
+      }),
       {
-        title: "Opening scenario",
-        body: "A .NET backend developer is asked to build a React screen in two weeks with AI. Accept? What evidence should they require?",
-      },
-      { title: "Essential foundations", body: "Debugging · HTTP · data · testing · trade-offs" },
-      {
-        title: "Tasks getting easier",
-        body: "Boilerplate · syntax translation · test drafts · repetitive refactors",
-      },
-      {
-        title: "Capabilities that differentiate",
-        body: "Problem framing · system judgment · domain knowledge · independent verification",
-      },
-    ],
-    { takeaway: "Understanding remains important when less manual work is required." },
-  ),
-  canvas(
-    "skill-shapes",
-    "The T-Shape Is Not the Only Model",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "I-shaped", body: "One deep specialization" },
-      { title: "T-shaped", body: "One depth with broad collaboration" },
-      { title: "Pi-shaped", body: "Two deep specialties" },
-      { title: "Comb-shaped", body: "Broad base with several connected competencies" },
-    ],
-    {
-      takeaway: "CodeShift uses the comb-shaped model for planning, not as a claim of authorship.",
-    },
-  ),
-  canvas(
-    "comb-engineer",
-    "The Comb-Shaped Engineer",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "Horizontal bar", body: "Broad engineering knowledge" },
-      { title: "Cross-cutting band", body: "AI literacy and agentic engineering" },
-      { title: "Cross-cutting band", body: "Business understanding and engineering ownership" },
-    ],
-    {
-      takeaway: "Five groupings; eleven competency teeth; domain knowledge carries the whole bar.",
-    },
-  ),
-  canvas(
-    "six-to-five",
-    "Six Packages Became Five Skill Groups",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "Engineering Foundations", body: "P01 + P02: know the machine and solve problems" },
-      { title: "Software Development", body: "P03 broadened: build, test, review and deliver" },
-      {
-        title: "Agentic Coding",
-        body: "P04: specs, context, skills, hooks, harnesses and verification",
+        title: "Get the full challenge",
+        body: "Handout, links, prompt, checklist and comment template",
+        url: "/episodes/ep010#challenge",
       },
       {
-        title: "System Design & Architecture",
-        body: "P05: judgment in architecture, trade-offs and integration",
-      },
-      {
-        title: "AI Application Development",
-        body: "P06: no longer optional in the model, but depth varies by role",
+        title: "Comment on EP010",
+        body: "After Week 2, post a repository link that others can open",
+        url: COMMENTS,
       },
     ],
-    { takeaway: "Know → Understand → Apply → Validate → Own." },
-  ),
-  canvas(
-    "comb-profiles",
-    "Different Teeth. Different Careers.",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "Student or graduate", body: "Build breadth and independent debugging" },
-      { title: "Junior full-stack", body: "Apply across a vertical feature" },
-      { title: "Senior backend", body: "Own reliability and data decisions" },
-      { title: "AI-native engineer", body: "Own agentic engineering" },
-      { title: "AI application engineer", body: "Own evaluation and AI applications" },
-      { title: "Solution architect", body: "Own architecture and trade-offs" },
-      { title: "Technical lead", body: "Own cross-team direction and evidence" },
-    ],
-    { takeaway: "Illustrative career profile by CodeShift, not a measured skill distribution." },
-  ),
-  canvas(
-    "depth-or-dependency",
-    "Is That a Skill, or Are You Borrowing It?",
-    "04 / BEYOND YOUR STACK",
-    [
-      {
-        title: "Real expertise test",
-        body: "Close the AI for an hour. Explain the code and its trade-offs to a colleague.",
-      },
-      {
-        title: "Tutor → Pair → Reviewer → Agent",
-        body: "Move from learning support to delegated work only as understanding grows.",
-      },
-      {
-        title: "Anthropic study · limits",
-        body: "52 mostly junior developers; AI group 50% vs hand-coding 67%; understanding groups had 2–7 people.",
-      },
-    ],
-    {
-      takeaway:
-        "CodeShift interpretation: AI can support understanding, but evidence of independent judgment matters.",
-    },
-  ),
-  canvas(
-    "comb-builder",
-    "What Shape Are You?",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "Static example", body: "Junior full-stack compared with Technical Lead" },
-      { title: "Largest gaps", body: exampleGaps.map((g) => `${g.name} +${g.gap}`).join(" · ") },
-      { title: "Next focus", body: "Close the most weighted gaps through a real bounded project" },
-    ],
-    { labId: "comb-builder", takeaway: profileNote },
-  ),
-  canvas(
-    "three-ai-skills",
-    "Knowing AI Is Not the Same as Engineering AI",
-    "04 / BEYOND YOUR STACK",
-    [
-      { title: "Using AI", body: "Build software with AI assistance" },
-      { title: "Engineering workflows", body: "Specify, supervise and verify AI-assisted work" },
-      {
-        title: "Building AI products",
-        body: "LLM APIs, retrieval, evaluation and production ownership",
-      },
-    ],
-  ),
-  canvas(
-    "job-titles",
-    "Is Your Job Title Too Small?",
-    "05 / BEYOND TRADITIONAL JOB TITLES",
-    [
-      { title: "Stack titles", body: "Frontend · Backend · .NET · Python" },
-      {
-        title: "Outcome titles",
-        body: "Software Engineer · Full-Stack Engineer · Product Engineer",
-      },
-      {
-        title: "Emerging roles",
-        body: "FDE · Applied AI Engineer · AI Product Engineer · AI Solutions Architect",
-      },
-    ],
-    { takeaway: "Read the employer's responsibilities, evidence and ownership." },
-  ),
-  canvas(
-    "guess-the-job-title",
-    "Guess the Job Title",
-    "05 / BEYOND TRADITIONAL JOB TITLES",
-    [
-      { title: "A. Technical Lead", body: "" },
-      { title: "B. Forward Deployed Engineer", body: "" },
-      { title: "C. Product Engineer", body: "" },
-      { title: "D. Solutions Architect", body: "" },
-    ],
-    {
-      pollId: "guess-the-job-title",
-      subtitle: `${polls[0]!.question}\nEmbed closely with customer teams, understand their needs\nContribute directly in the code when progress or clarity depends on it\nMake trade-offs between scope, speed, and quality`,
-      takeaway: "Illustrative role clues · compare responsibilities, not employer names.",
-    },
-  ),
-  canvas(
-    "guess-more-titles",
-    "Three More. No Peeking.",
-    "05 / BEYOND TRADITIONAL JOB TITLES",
-    [
-      {
-        title: "Round 2",
-        body: "Own the eval harness for the features you ship · Turn production failures into evals",
-      },
-      {
-        title: "Round 3",
-        body: "You'll own features end-to-end, from idea to production · You can distinguish between good and bad UX",
-      },
-      {
-        title: "Round 4",
-        body: "Review AI-generated code critically · prioritize correctness over coding speed",
-      },
-    ],
-    {
-      subtitle: "Illustrative role clues · guess the role family from the responsibilities.",
-      takeaway: "Answer in the YouTube chat. The next slide reveals each role family.",
-    },
-  ),
-  canvas(
-    "guess-answers",
-    "Titles Change. Requirements Tell You More.",
-    "05 / BEYOND TRADITIONAL JOB TITLES",
-    [
-      {
-        title: "Round 2",
-        body: "Applied AI Engineer · evaluation harnesses · turns production failures into evals",
-      },
-      {
-        title: "Round 3",
-        body: "AI Product Engineer · end-to-end features · product and UX judgment",
-      },
-      {
-        title: "Round 4",
-        body: "AI-Native Software Engineer · reviews AI code · owns quality",
-      },
-    ],
-    {
-      subtitle: "Compare your guesses with the responsibilities in rounds 2–4.",
-      takeaway: "Illustrative role clues · compare responsibilities, not employer names.",
-    },
-  ),
-  canvas(
-    "hiring-check",
-    "Signals Behind Emerging Role Titles",
-    "05 / BEYOND TRADITIONAL JOB TITLES",
-    [
-      {
-        title: "Forward Deployed Engineer",
-        body: "Customer delivery · LLM deployment · hands-on engineering",
-      },
-      {
-        title: "Solutions Architect (.NET)",
-        body: ".NET · cloud · security · messaging",
-      },
-      {
-        title: "Backend / Full-Stack",
-        body: "Distributed systems · testing · delivery",
-      },
-    ],
-    { takeaway: "Illustrative role families · assess scope, ownership and evidence." },
-  ),
-  canvas(
-    "first-25-hours",
-    "You Have 100 Hours. Where Do the First 25 Go?",
-    "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    [
-      { title: "A. Engineering Foundations", body: "" },
-      { title: "B. Software Development", body: "" },
-      { title: "C. Agentic Coding", body: "" },
-      { title: "D. System Design & Architecture", body: "" },
-      { title: "E. AI Application Development", body: "" },
-    ],
-    {
-      pollId: "first-25-hours",
-      subtitle: `${polls[1]!.question}\nIllustrative persona · .NET backend · 3 years · Copilot daily · 4 h/week for 25 weeks`,
-    },
-  ),
-  canvas(
-    "host-plans",
-    "Two Hosts. Two Plans.",
-    "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    [
-      ...plans.map((host) => ({
-        title: `${host.title} · ${host.label}`,
-        body: [
-          ...Object.values(host.plan).map((hours, i) => `${hours} h · ${host.activities[i]}`),
-          host.proof,
-          host.shift,
-        ].join("\n"),
-      })),
-      {
-        title: "Return to the audience poll",
-        body: "",
-        url: "/episodes/ep010/slides?slide=first-25-hours",
-      },
-    ],
-    { takeaway: planNote },
-  ),
-  canvas(
-    "next-100-hours",
-    "Your Next 100 Hours Matter",
-    "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    Object.entries(STARTING_100_HOUR_PLANS).map(([title, plan]) => ({
-      title,
-      body: categoryKeys.map((k) => `${categories[k]}: ${plan[k]} h`).join("\n"),
-    })),
-    { labId: "next-100-hours", takeaway: planNote },
-  ),
-  canvas(
-    "career-decisions",
-    "Which One Would You Pick?",
-    "06 / THE CODESHIFT 100-HOUR CHALLENGE",
-    decisions.map(({ title, options }) => ({
-      title,
-      body: options.map(([choice, gain, cost]) => `${choice}: ${gain}. Cost: ${cost}.`).join("\n"),
-    })),
-    {
-      labId: "career-decisions",
-      takeaway:
-        "CodeShift's interpretation · Choose the trade-off, not a universally correct answer.",
-    },
-  ),
-  canvas(
-    "portfolio-2027",
-    "Your Portfolio Should Prove More Than Your Code",
-    "07 / GETTING READY FOR 2027",
-    [
-      { title: "Traditional portfolio", body: "Screenshots · frameworks · repository link" },
-      {
-        title: "2027 portfolio",
-        body: "Problem · spec · architecture · decisions · agent workflow · evidence · trade-offs",
-      },
-    ],
-    { takeaway: "EP001–EP009 links become proof points for each capability." },
-  ),
-  canvas(
-    "first-steps",
-    "Stop Collecting Tools. Start Building Capabilities.",
-    "07 / GETTING READY FOR 2027",
-    [
-      { title: "1", body: "Choose one direction for six months" },
-      { title: "2", body: "Assess yourself in the five groups without AI" },
-      { title: "3", body: "Study five job listings" },
-      { title: "4", body: "Pick the two largest gaps" },
-      { title: "5", body: "Build one project that proves them" },
-    ],
-    {
-      takeaway:
-        "One action before next Saturday: collect five listings and identify the repeated responsibilities.",
-    },
-  ),
-  canvas(
-    "closing",
-    "The Code Was Never the Whole Job.",
-    "07 / GETTING READY FOR 2027",
-    [
-      { title: "Frame", body: "Turn a problem into a specification" },
-      { title: "Judge", body: "Challenge what agents produce" },
-      { title: "Integrate", body: "Design the whole system" },
-      { title: "Own", body: "Make production decisions and explain them" },
-    ],
-    { takeaway: "Think Beyond the Code." },
+    "Leave credentials and private data out of the repository.",
   ),
 ];

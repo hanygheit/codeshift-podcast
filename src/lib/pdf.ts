@@ -6,7 +6,7 @@ import { EXECUTIVE_BRIEFS } from "@/content/executive-briefs";
 export const PDF_SOURCE_ORIGIN = "https://codeshift-podcast.lovable.app";
 
 /** Bump when slide design changes so cached PDFs are regenerated. */
-export const DECK_DESIGN_VERSION = "executive-brief-13";
+export const DECK_DESIGN_VERSION = "executive-brief-14";
 
 export type DeckTheme = "light" | "dark";
 

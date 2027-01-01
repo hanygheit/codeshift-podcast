@@ -1,142 +1,124 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import pdfImages from "@/assets/deck-pdf-images.json";
 import { EP010 } from "@/content/ep010";
+import {
+  EP010_AGENDA,
+  EP010_SLIDE_IDS,
+  ep010Section,
+  type Ep010Segment,
+} from "@/content/ep010-agenda";
+import { EP010_WEEK_1, EP010_WEEK_2 } from "@/content/ep010-challenge";
 import { EP010_BRIEF } from "@/content/ep010-slides";
-import { EP010_NOTES } from "@/content/ep010-notes";
-import { EP010_EVIDENCE } from "@/content/ep010-evidence";
-import polls from "@/content/polls/ep010";
-import { HOST_INPUTS, STARTING_100_HOUR_PLANS } from "@/content/ep010-careers";
 import { EPISODES } from "@/content/episodes";
+import polls from "@/content/polls/ep010";
 import { buildDeck, type Primitive } from "@/lib/deck-model";
 
-describe("EP010", () => {
-  const deck = buildDeck(EP010);
+const deck = buildDeck(EP010);
+const slide = (id: string) => deck.find((item) => item.id === id)!;
+const urls = (id: string) =>
+  slide(id).nodes.flatMap((node) => (node.kind === "link" ? [node.url] : []));
+const textOf = (nodes: Primitive[]) =>
+  nodes.flatMap((node) => (node.kind === "text" ? node.lines : [])).join(" ");
 
-  it("registers the 2027 episode and complete presentation", () => {
+describe("EP010", () => {
+  it("keeps the episode identity and shows the agreed deck in order", () => {
     expect(EPISODES[0]).toBe(EP010);
+    expect(EP010.title).toBe("The 2027 Software Engineer | The Agentic SDLC Playbook");
     expect(EP010.scheduledDate).toBe("2027-01-02");
     expect(EP010.youtubeVideoId).toBe("S9jv0GSSDUo");
-    expect(EP010.audienceLevels).toEqual([
-      "Students",
-      "Juniors",
-      "Seniors",
-      "Tech Leads",
-      "Companies",
-    ]);
-    expect(deck.map((slide) => slide.id)).toEqual([
-      "cover",
-      ...EP010_BRIEF.map((page) => page.id),
-      "resources-1",
-      "references",
-    ]);
+    expect(deck.map((item) => item.id)).toEqual([...EP010_SLIDE_IDS, "resources-1", "references"]);
   });
 
-  it("keeps the seven segment minutes at exactly 60", () => {
-    const segments = [
-      ["cover", "hired-to-do", "time-capsule", "nine-episodes"],
-      [
-        "timeline-2026",
-        "evidence-agents",
-        "evidence-platforms",
-        "evidence-models",
-        "agent-stack",
-        "hosts-verdict",
-      ],
-      [
-        "assistant-to-system",
-        "agentic-sdlc",
-        "value-chain",
-        "software-factory",
-        "defend-solution",
-        "ask-codeshift",
-      ],
-      [
-        "what-differentiates",
-        "skill-shapes",
-        "comb-engineer",
-        "six-to-five",
-        "comb-profiles",
-        "depth-or-dependency",
-        "comb-builder",
-        "three-ai-skills",
-      ],
-      ["job-titles", "guess-the-job-title", "guess-more-titles", "guess-answers", "hiring-check"],
-      ["first-25-hours", "host-plans", "next-100-hours", "career-decisions"],
-      ["portfolio-2027", "first-steps", "closing"],
-    ];
-    expect(
-      segments.map((ids) => ids.reduce((sum, id) => sum + (EP010_NOTES[id]?.duration ?? 0), 0)),
-    ).toEqual([4, 10, 11, 11, 8, 11, 5]);
-  });
-
-  it("includes a complete note for every brief slide", () => {
-    for (const page of EP010_BRIEF) {
-      expect(EP010_NOTES[page.id], page.id).toBeDefined();
-      expect(EP010_NOTES[page.id]?.main.length, page.id).toBeGreaterThan(10);
+  it("gives seven segments their agreed minutes, 60 in total", () => {
+    const minutes = Object.values(EP010_AGENDA).map((segment) =>
+      Object.values(segment.slides).reduce((sum: number, value) => sum + value, 0),
+    );
+    expect(minutes).toEqual([4, 3, 17, 15, 6, 2, 13]);
+    for (const key of Object.keys(EP010_AGENDA) as Ep010Segment[]) {
+      const ids = EP010_BRIEF.filter((page) => page.section === ep010Section(key)).map((p) => p.id);
+      expect(ids).toEqual(Object.keys(EP010_AGENDA[key].slides).filter((id) => id !== "cover"));
     }
   });
 
-  it("contains exactly one live slide for each EP010 poll", () => {
+  it("opens with EP001 and links nine replays in order", () => {
+    expect(textOf(slide("cover").nodes)).toContain("What should developers learn now?");
+    expect(urls("cover")).toContain("https://www.youtube.com/live/bJTXs9y39Lw");
+    const replays = EPISODES.filter((ep) => ep.number < 10).sort((a, b) => a.number - b.number);
+    expect(urls("nine-episodes").map((url) => url.slice(-11))).toEqual(
+      replays.map((ep) => ep.youtubeVideoId),
+    );
+  });
+
+  it("has one 2026 slide with six linked updates", () => {
+    const updates = EP010_BRIEF.filter((page) => page.section === ep010Section("updates"));
+    expect(updates.map((page) => page.id)).toEqual(["updates-2026"]);
+    expect(urls("updates-2026").filter((url) => !url.includes("/ep010/"))).toHaveLength(6);
+  });
+
+  it("links every study day and build week to its resources", () => {
+    for (const [id, steps] of [
+      ["learning-week", EP010_WEEK_1],
+      ["workshop-finder", EP010_WEEK_2],
+    ] as const)
+      expect(urls(id)).toEqual(steps.flatMap((step) => step.links.map((link) => link.url)));
+  });
+
+  it("keeps old polls archived, with none live", () => {
     expect(polls.map((poll) => poll.id)).toEqual(["guess-the-job-title", "first-25-hours"]);
-    for (const poll of polls) {
-      const slides = EP010_BRIEF.filter((page) => page.pollId === poll.id);
-      expect(slides).toHaveLength(1);
-      expect(slides[0]?.entries.map((entry) => entry.title)).toEqual(
-        poll.options.map((option) => option.label),
-      );
-    }
+    expect(polls.every((poll) => poll.archived)).toBe(true);
+    expect(deck.some((item) => item.pollId)).toBe(false);
   });
 
-  it("shows each timeline fact and label separately from CodeShift's interpretation", () => {
-    const timeline = deck.find((slide) => slide.id === "timeline-2026")!;
-    const renderedText = timeline.nodes
-      .filter((node): node is Extract<Primitive, { kind: "text" }> => node.kind === "text")
-      .map((node) => node.lines.join(" "))
-      .join("\n");
-    for (const event of EP010_EVIDENCE.filter((item) => item.onAir)) {
-      expect(renderedText).toContain(`${event.label} · ${event.fact}`);
-      expect(renderedText).toContain(`CodeShift interpretation · ${event.meaning}`);
-    }
-  });
-
-  it("keeps the EP002 package reference clickable in the time capsule", () => {
-    const capsule = deck.find((slide) => slide.id === "time-capsule")!;
-    expect(
-      capsule.nodes.some(
-        (node) =>
-          node.kind === "link" && node.url.endsWith("/episodes/ep002/slides?slide=packages"),
+  it("shows supplied pictures whole, at their own proportions, in the browser and the PDF", () => {
+    const expected: Record<string, number> = {
+      "/ep010/2026-timeline.webp": 512 / 640,
+      "/ep010/Agentic-Software-Engineer.webp": 1600 / 1054,
+      "/ep010/worxforge-whitepaper-p09.jpg": 1075 / 1521,
+      "/ep010/worxforge-whitepaper-p10.jpg": 1075 / 1521,
+    };
+    const images = deck.flatMap((item) =>
+      item.nodes.flatMap((node) =>
+        node.kind === "image" && node.src.startsWith("/ep010/") ? [node] : [],
       ),
-    ).toBe(true);
-  });
-
-  it("keeps all plans at 100 hours and each plan in the host draft", () => {
-    for (const plan of Object.values(STARTING_100_HOUR_PLANS))
-      expect(Object.values(plan).reduce((sum, value) => sum + value, 0)).toBe(100);
-    expect(Object.values(HOST_INPUTS.hany.plan).reduce((sum, value) => sum + value, 0)).toBe(100);
-    expect(Object.values(HOST_INPUTS.ahmed.plan).reduce((sum, value) => sum + value, 0)).toBe(100);
-  });
-
-  it("keeps every primitive inside the 16:9 canvas and poll content left of the overlay", () => {
-    for (const slide of deck) {
-      const texts = slide.nodes.filter(
-        (node): node is Extract<Primitive, { kind: "text" }> =>
-          node.kind === "text" && node.lines.length > 0,
-      );
-      for (const node of slide.nodes) {
-        expect.soft(node.x, slide.id).toBeGreaterThanOrEqual(0);
-        expect.soft(node.y, slide.id).toBeGreaterThanOrEqual(0);
-        expect.soft(node.x + node.width, slide.id).toBeLessThanOrEqual(1920.01);
-        if (node.kind !== "text")
-          expect.soft(node.y + node.height, slide.id).toBeLessThanOrEqual(1080.01);
-        if (slide.pollId && node.y >= 248 && node.y < 1000 && node.kind !== "link")
-          expect.soft(node.x + node.width, `${slide.id} ${node.kind}`).toBeLessThanOrEqual(1260);
-      }
-      for (const text of texts)
-        expect
-          .soft(
-            text.y + text.lines.length * text.size * 1.3,
-            `${slide.id}: ${text.lines.join(" ")}`,
-          )
-          .toBeLessThanOrEqual(text.y >= 1000 ? 1080 : 1004);
+    );
+    expect(images.map((image) => image.src)).toEqual(Object.keys(expected));
+    for (const image of images) {
+      expect(image.width / image.height, image.src).toBeCloseTo(expected[image.src]!, 2);
+      expect(existsSync(`public${image.src}`), image.src).toBe(true);
+      expect((pdfImages as Record<string, string>)[image.src]?.length).toBeGreaterThan(50_000);
     }
+  });
+
+  it("keeps host cues and the superseded agenda out of public content", () => {
+    const source = [
+      "ep010.ts",
+      "ep010-slides.ts",
+      "ep010-agenda.ts",
+      "ep010-challenge.ts",
+      "ep010-presentation.ts",
+    ]
+      .map((file) => readFileSync(`src/content/${file}`, "utf8"))
+      .join("");
+    expect(source).not.toMatch(/[\u0600-\u06ff]/);
+    expect(source).not.toMatch(
+      /New Rules|New Skills|three weeks|Week [34]|100[- ]hour|Ask CodeShift/i,
+    );
+    expect(existsSync("src/content/ep010-notes.ts")).toBe(false);
+  });
+
+  it("keeps every slide inside the canvas with readable text", () => {
+    for (const item of deck)
+      for (const node of item.nodes) {
+        expect.soft(node.x, item.id).toBeGreaterThanOrEqual(0);
+        expect.soft(node.x + node.width, item.id).toBeLessThanOrEqual(1920.01);
+        if (node.kind === "text") {
+          const label = `${item.id}: ${node.lines.join(" ")}`;
+          expect.soft(node.size, label).toBeGreaterThanOrEqual(22);
+          expect
+            .soft(node.y + node.lines.length * node.size * 1.3, label)
+            .toBeLessThanOrEqual(1080);
+        } else expect.soft(node.y + node.height, item.id).toBeLessThanOrEqual(1080.01);
+      }
   });
 });

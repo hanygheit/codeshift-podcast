@@ -99,7 +99,6 @@ export interface DeckSlide {
   cards?: boolean;
   emphasis?: number;
   pollId?: string;
-  labId?: NonNullable<BriefPage["labId"]>;
   objective?: string;
   topics?: string;
   packageId?: string;

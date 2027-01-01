@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { EP010 } from "@/content/ep010";
 import { DeckPlayer } from "@/components/deck/deck-player";
-import { PresenterView } from "@/components/deck/presenter-view";
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({
@@ -45,7 +44,7 @@ describe("EP010 live slide progression", () => {
   });
 
   it("steps forward and backward before URL navigation and persists only the session mode", () => {
-    render(<DeckPlayer ep={EP010} slideId="time-capsule" />);
+    render(<DeckPlayer ep={EP010} slideId="factory-reuse" />);
     const live = screen.getByRole("button", { name: "Live mode" });
     expect(live).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(live);
@@ -68,7 +67,7 @@ describe("EP010 live slide progression", () => {
     expect(navigate).toHaveBeenLastCalledWith({
       to: "/episodes/$slug/slides",
       params: { slug: "ep010" },
-      search: { slide: "nine-episodes" },
+      search: { slide: "fde-customer" },
       resetScroll: false,
     });
     fireEvent.click(live);
@@ -76,14 +75,20 @@ describe("EP010 live slide progression", () => {
   });
 
   it("provides a visible presenter-window link for EP010", () => {
-    render(<DeckPlayer ep={EP010} slideId="timeline-2026" />);
+    render(<DeckPlayer ep={EP010} slideId="playbook-loop" />);
     expect(screen.getByRole("link", { name: "Presenter" })).toHaveAttribute("target", "_blank");
   });
 
-  it("omits generic presenter note sections when there is no slide-specific cue", () => {
-    render(<PresenterView ep={EP010} slideId="timeline-2026" />);
-    expect(screen.queryByRole("heading", { name: "Discussion" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Expected interaction" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Transition" })).not.toBeInTheDocument();
+  it("opens a supplied picture over the slide and closes it again", () => {
+    const { container } = render(<DeckPlayer ep={EP010} slideId="updates-2026" />);
+    const picture = container.querySelector('a[href$="/ep010/2026-timeline.webp"]')!;
+    fireEvent.click(picture, { detail: 1 });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Download original" })).toHaveAttribute(
+      "href",
+      "/ep010/2026-timeline.webp",
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

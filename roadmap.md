@@ -48,5 +48,6 @@
 - [x] ITI support badge: compact beneath hero CTAs within left column; existing footer acknowledgment retained.
 - [x] EP010 Phase 1: publish the 38-slide deck structure, evidence records, schedule, presenter window and two registered live polls.
 - [x] EP010 Phase 2: build live reveal controls and five local learning labs; verify the 60-minute agenda, 100-hour calculations, mobile reading tools and PDF output.
-- [ ] EP010 Phase 3: add the deep-dive timeline, agentic SDLC and career explorers, and portfolio appendices.
-- [ ] EP010 Phase 4: run the release audit, verify external sources and links, rehearse both poll flows without changing production votes, and check the published artwork and PDF.
+- EP010 Phases 3 and 4 of the first agenda were dropped when the hosts changed the topic.
+- [x] EP010 final agenda: The 2027 Software Engineer | The Agentic SDLC Playbook. 28 slides, seven segments, no live polls, private host notes, and the Workshop Finder challenge on the episode page.
+- [ ] EP010: check the published page, pictures, downloads and both PDF themes after publishing from Lovable.

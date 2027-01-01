@@ -3,6 +3,7 @@ import type { EpisodePollDefinition } from "./types";
 const polls: EpisodePollDefinition[] = [
   {
     id: "guess-the-job-title",
+    archived: true,
     title: "Guess the Job Title",
     question: "Which job is this?",
     options: [
@@ -22,6 +23,7 @@ const polls: EpisodePollDefinition[] = [
   },
   {
     id: "first-25-hours",
+    archived: true,
     title: "The First 25 Hours",
     question: "Which skill group gets the first 25 of your 100 hours?",
     options: [

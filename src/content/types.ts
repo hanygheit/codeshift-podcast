@@ -50,7 +50,7 @@ export interface BriefResource {
   provider: string;
   url: string;
   /** How the resource is accessed — shown so free material is distinguishable from paid tools. */
-  access: "Free" | "Free tier" | "Subscription";
+  access: "Free" | "Free tier" | "Subscription" | "Access varies";
   /** Optional editorial difficulty for learning-map filtering. */
   level?: "All levels" | "Beginner" | "Intermediate" | "Advanced";
   /** Curriculum reference label, e.g. the WorxForge R1–R14 mapping. */
