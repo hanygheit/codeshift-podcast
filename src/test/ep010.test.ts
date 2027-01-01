@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EP010 } from "@/content/ep010";
 import { EP010_BRIEF } from "@/content/ep010-slides";
 import { EP010_NOTES } from "@/content/ep010-notes";
+import { EP010_EVIDENCE } from "@/content/ep010-evidence";
 import polls from "@/content/polls/ep010";
 import { HOST_INPUTS, STARTING_100_HOUR_PLANS } from "@/content/ep010-careers";
 import { EPISODES } from "@/content/episodes";
@@ -83,6 +84,28 @@ describe("EP010", () => {
         poll.options.map((option) => option.label),
       );
     }
+  });
+
+  it("shows each timeline fact and label separately from CodeShift's interpretation", () => {
+    const timeline = deck.find((slide) => slide.id === "timeline-2026")!;
+    const renderedText = timeline.nodes
+      .filter((node): node is Extract<Primitive, { kind: "text" }> => node.kind === "text")
+      .map((node) => node.lines.join(" "))
+      .join("\n");
+    for (const event of EP010_EVIDENCE.filter((item) => item.onAir)) {
+      expect(renderedText).toContain(`${event.label} · ${event.fact}`);
+      expect(renderedText).toContain(`CodeShift interpretation · ${event.meaning}`);
+    }
+  });
+
+  it("keeps the EP002 package reference clickable in the time capsule", () => {
+    const capsule = deck.find((slide) => slide.id === "time-capsule")!;
+    expect(
+      capsule.nodes.some(
+        (node) =>
+          node.kind === "link" && node.url.endsWith("/episodes/ep002/slides?slide=packages"),
+      ),
+    ).toBe(true);
   });
 
   it("keeps all plans at 100 hours and each plan in the host draft", () => {

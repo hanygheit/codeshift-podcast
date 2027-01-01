@@ -1,0 +1,103 @@
+.ep-lab {
+  color: var(--deck-foreground);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ep-lab .lab-content {
+  background: var(--deck-background);
+  padding: 0 2% 2%;
+  container-type: inline-size;
+  overscroll-behavior: contain;
+}
+.ep-lab .lab-open {
+  position: absolute;
+  top: 2%;
+  right: 37%;
+  background: var(--deck-teal);
+  color: var(--deck-background);
+  min-height: min(44px, 7cqh);
+  font-size: clamp(12px, 1.2cqw, 21px);
+  padding: 0.25em 0.8em;
+}
+.ep-lab :is(button, input, select, textarea, summary) {
+  background: var(--deck-panel);
+  color: var(--deck-foreground);
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+  padding: 0.55em 0.7em;
+  min-height: 44px;
+  max-width: 100%;
+  cursor: pointer;
+  text-align: left;
+  accent-color: var(--deck-teal);
+}
+.ep-lab :is(button:hover, button[aria-pressed="true"], summary:hover) {
+  border-color: var(--deck-teal);
+  background: var(--deck-teal);
+  color: var(--deck-background);
+}
+.ep-lab :focus-visible {
+  outline: 3px solid var(--deck-primary);
+  outline-offset: 2px;
+}
+.ep-lab :is(h2, h3, strong) {
+  font-weight: 700;
+}
+.ep-lab h2 {
+  font-size: 1.4em;
+}
+.ep-lab h3 {
+  font-size: 1.12em;
+  color: var(--deck-teal);
+  margin-block: 0.8em 0.4em;
+}
+.ep-lab :is(p, li, .lab-fields) {
+  margin-block: 0.75em;
+}
+.ep-lab a {
+  color: var(--deck-teal);
+  text-decoration: underline;
+}
+.ep-lab .lab-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.65em;
+  border-bottom: 2px solid var(--deck-teal);
+  background: var(--deck-background);
+}
+.ep-lab :is(.lab-fields, .lab-row, .lab-columns) {
+  display: grid;
+  gap: 0.8em;
+  align-items: center;
+}
+.ep-lab .lab-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  align-items: end;
+}
+.ep-lab :is(label, input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.ep-lab .lab-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 40%);
+  padding-block: 0.34em;
+  border-bottom: 1px solid var(--deck-border);
+}
+.ep-lab .lab-callout {
+  padding: 1em;
+  border-left: 4px solid var(--deck-teal);
+  background: var(--deck-panel);
+}
+@container (min-width: 760px) {
+  .ep-lab .lab-columns {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 2em;
+  }
+}

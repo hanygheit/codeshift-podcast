@@ -46,5 +46,7 @@
 - [x] Home: Upcoming Episode (YouTube) + Explore Episodes
 - [x] Upcoming Episode live data — corrected personal-channel mismatch to the verified CodeShift Podcast channel; live API and homepage verified.
 - [x] ITI support badge: compact beneath hero CTAs within left column; existing footer acknowledgment retained.
-- [ ] Build EP010 2027 software engineer roadmap, evidence timeline and two live polls.
-- [ ] Verify EP010 presentation, PDF, poll connectivity and 31 December 2026 evidence sources before the live.
+- [x] EP010 Phase 1: publish the 38-slide deck structure, evidence records, schedule, presenter window and two registered live polls.
+- [x] EP010 Phase 2: build live reveal controls and five local learning labs; verify the 60-minute agenda, 100-hour calculations, mobile reading tools and PDF output.
+- [ ] EP010 Phase 3: add the deep-dive timeline, agentic SDLC and career explorers, and portfolio appendices.
+- [ ] EP010 Phase 4: run the release audit, verify external sources and links, rehearse both poll flows without changing production votes, and check the published artwork and PDF.

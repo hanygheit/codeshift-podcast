@@ -1,10 +1,10 @@
 export type EpisodeNote = {
   main: string;
-  discussion: string[];
+  discussion?: string[];
   evidence: string[];
   questions: string[];
-  interaction: string;
-  transition: string;
+  interaction?: string;
+  transition?: string;
   duration: number;
   deeper?: string;
 };
@@ -16,11 +16,8 @@ const draft = (
   questions: string[] = [],
 ): EpisodeNote => ({
   main,
-  discussion: [`Draft: develop the main argument for this slide in Egyptian Arabic.`],
   evidence,
   questions,
-  interaction: "Ask one audience question or point viewers to the visible fallback.",
-  transition: "Move to the next idea in the Agentic SDLC.",
   duration,
 });
 
@@ -58,8 +55,8 @@ export const EP010_NOTES: Record<string, EpisodeNote> = {
   ),
   "timeline-2026": draft(
     2,
-    "Move through ten verified 2026 developments and connect each one to engineering work.",
-    ["The hosts' five on-air stops are February, May, July, November and December."],
+    "Separate each linked source's fact and evidence label from CodeShift's interpretation.",
+    ["The ten on-air dates span February, May, July, August, October, November and December."],
   ),
   "evidence-agents": draft(1.5, "Show the move from one chat to supervised teams of agents.", [
     "Codex app · Claude Code agent teams · Antigravity 2.0",
@@ -88,7 +85,10 @@ export const EP010_NOTES: Record<string, EpisodeNote> = {
     1,
     "Use the cancel-order scenario to test whether the agent-built solution is defendable.",
   ),
-  "ask-codeshift": draft(2.5, "Present Ask CodeShift as a planned, non-running demonstration."),
+  "ask-codeshift": draft(
+    2.5,
+    "Open the local search. Try production credentials, then the laptop question. Only search runs; answers are prepared and the architecture is illustrative.",
+  ),
   "what-differentiates": draft(
     2,
     "Ask whether a .NET backend developer should accept a React screen task with AI.",
@@ -98,7 +98,10 @@ export const EP010_NOTES: Record<string, EpisodeNote> = {
   "six-to-five": draft(2, "Map EP002's six packages to the five EP010 skill groups."),
   "comb-profiles": draft(0.5, "Walk across illustrative profiles."),
   "depth-or-dependency": draft(2.5, "Contrast borrowing capability with independent expertise."),
-  "comb-builder": draft(1, "Explain the static example while promoting the assessment."),
+  "comb-builder": draft(
+    1,
+    "Compare junior full-stack to technical lead. Adjust one depth and explain how the weighted gaps change.",
+  ),
   "three-ai-skills": draft(
     0.5,
     "Separate using AI, engineering AI-assisted workflows and building AI products.",
@@ -108,11 +111,23 @@ export const EP010_NOTES: Record<string, EpisodeNote> = {
     "Challenge stack titles and introduce outcome and emerging-role titles.",
   ),
   "guess-the-job-title": draft(1.5, "Run live poll 1; do not reveal the static answer."),
-  "guess-more-titles": draft(2.5, "Read rounds 2–4; ask for answers in YouTube chat."),
-  "guess-answers": draft(0.5, "Reveal rounds 2–4."),
-  "hiring-check": draft(2, "Explain a starting six-listing sample and keep it visibly dated."),
-  "first-25-hours": draft(2.5, "Present the shared persona and run live poll 2."),
-  "host-plans": draft(6.5, "Compare Plan A and Plan B, then move 10 hours in each."),
+  "guess-more-titles": draft(
+    2.5,
+    "Read the illustrative rounds 2–4 clues; ask for answers in YouTube chat.",
+  ),
+  "guess-answers": draft(0.5, "Reveal the role families, then compare the responsibilities."),
+  "hiring-check": draft(
+    2,
+    "Compare role titles by scope, ownership and evidence; do not present this as a market survey.",
+  ),
+  "first-25-hours": draft(
+    2.5,
+    "Present the illustrative shared persona. Keep results hidden until both plans have been shown.",
+  ),
+  "host-plans": draft(
+    6.5,
+    "Compare Plan A and Plan B. Return to the poll for the audience result, then discuss moving 10 hours in each.",
+  ),
   "next-100-hours": draft(1.5, "Present starting plans and point to the viewer planner."),
   "career-decisions": draft(0.5, "Run the three quick audience choices."),
   "portfolio-2027": draft(

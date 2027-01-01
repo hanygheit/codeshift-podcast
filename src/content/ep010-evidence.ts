@@ -78,6 +78,7 @@ export const EP010_EVIDENCE: EvidenceItem[] = [
     meaning: "The operating model expands from coding to the full software lifecycle.",
     source: "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
     label: "Industry announcement",
+    onAir: true,
   },
   {
     date: "22 Oct",
@@ -108,8 +109,8 @@ export const EP010_EVIDENCE: EvidenceItem[] = [
   },
   {
     date: "17 Nov",
-    headline: "Microsoft Ignite / Azure DevOps",
-    fact: "Ignite runs 17–20 November. Separately, Copilot Code Review for Azure DevOps becomes generally available.",
+    headline: "Azure DevOps Copilot Code Review",
+    fact: "Microsoft says Copilot Code Review for Azure DevOps becomes generally available.",
     meaning: "Agents reach teams that stay in Azure DevOps.",
     source:
       "https://devblogs.microsoft.com/devops/azure-devops-and-github-start-your-agentic-journey-where-you-are/",
