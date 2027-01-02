@@ -185,7 +185,13 @@ const week2: Draw = (c) => {
     c.text(label, 232, 330 + i * 136, 200, 118, { size: 38, bold: true });
   });
   const icons = ["clipboard-list", "hammer", "rocket"];
-  EP010_WEEK_2.forEach(({ label, topic, task, links }, i) =>
+  // The full task for each step is on the episode page.
+  const goals: [string, string][] = [
+    ["Write the requirements", "User stories and rules, agreed with your coding agent"],
+    ["Build with GitHub Copilot", "Browse and save first. Then book and cancel"],
+    ["Test, document and share", "Run it from a fresh copy. Then push it to GitHub"],
+  ];
+  EP010_WEEK_2.forEach(({ label, links }, i) =>
     c.at(i, () => {
       const y = 226 + i * 226;
       const ink = STAGES[i]![2];
@@ -203,27 +209,9 @@ const week2: Draw = (c) => {
       c.disc(566, y + 100, 52, { fill: "background" });
       c.badge(icons[i]!, 566, y + 100, 46, ink, true);
       c.text(label, 640, y + 10, 400, 38, { size: 27, mono: true, color: ink });
-      c.text(topic, 640, y + 46, 670, 44, { size: 31, bold: true });
-      c.text(task, 640, y + 92, 670, 116, { size: 24, color: "muted", top: true });
+      c.text(goals[i]![0], 640, y + 48, 670, 56, { size: 42, bold: true });
+      c.text(goals[i]![1], 640, y + 108, 660, 96, { size: 32, top: true });
       study(c, links, 1330, y + 16, 520);
-    }),
-  );
-};
-
-const starterPrompt: Draw = (c, s) => {
-  const [prompt, ...checks] = s.entries;
-  c.glow(420, 560, 320, "violet");
-  c.box(56, 232, 800, 660, { fill: "panel", line: "violet", r: 28 });
-  c.box(56, 232, 800, 92, { fill: "violet", r: 28 });
-  c.icon("bot", 88, 252, 52, "background");
-  c.text(prompt!.title, 158, 232, 670, 92, { size: 32, bold: true, color: "background" });
-  c.text(prompt!.body, 96, 344, 720, 520, { size: 43, bold: true });
-  checks.forEach(({ body }, i) =>
-    c.at(i < 3 ? 1 : 2, () => {
-      const y = 232 + i * 111;
-      c.box(892, y, 972, 99, { fill: "green", alpha: 0.13 });
-      c.badge("check", 946, y + 49, 30, "green", true);
-      c.text(body, 1000, y, 846, 99, { size: 29 });
     }),
   );
 };
@@ -276,37 +264,24 @@ const SCENES: Record<string, Draw> = {
   "worxforge-case": challengeStart,
   "learning-week": week1,
   "workshop-finder": week2,
-  "copilot-prompt": starterPrompt,
   "share-project": share,
 };
 
 export function ep010PresentationNodes(s: DeckSlide, index: number, total: number): Primitive[] {
-  if (s.id === "comb-shaped") {
-    // The supplied picture, whole and unedited. It carries its own title.
-    const src = s.entries[0]!.url!;
-    const c = new Scene();
-    const width = (1080 * 1600) / 1054;
-    c.nodes.push({ kind: "rect", x: 0, y: 0, width: 1920, height: 1080, ink: "background" });
-    c.image(src, (1920 - width) / 2, 0, width, 1080);
-    c.link(src, "The Agentic Software Engineer, full size", (1920 - width) / 2, 0, width, 1080);
-    return c.nodes;
-  }
   const c = frame(s, index, total);
   if (s.id === "cover") {
     cover(c, s);
     return c.nodes;
   }
-  const size = Math.min(72, Math.floor((72 * 1808) / measureText(s.title, 72, "title")));
-  c.text(s.title, 56, 108, 1808, 100, { size, bold: true });
   const scene = SCENES[s.id];
+  // A separator is its own title.
+  if (!s.id.startsWith("topic-")) {
+    const size = Math.min(72, Math.floor((72 * 1808) / measureText(s.title, 72, "title")));
+    c.text(s.title, 56, 108, 1808, 100, { size, bold: true });
+  }
   // Reference slides keep the shared two-column directory.
   if (!scene) return [...c.nodes, ...s.nodes.filter((node) => node.y > 250 && node.y < 1000)];
   scene(c, s);
-  if (s.id.startsWith("stage-")) {
-    const ink = STAGES.find(([name]) => s.id === `stage-${name.toLowerCase()}`)![2];
-    let left = 1864;
-    c.at(c.last, () => (left = c.output(s.entries[1]!.body, ink)));
-    takeaway(c, s.takeaway!, left - 80);
-  } else if (s.takeaway) takeaway(c, s.takeaway);
+  if (s.takeaway) takeaway(c, s.takeaway);
   return c.nodes;
 }

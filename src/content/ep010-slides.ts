@@ -1,19 +1,16 @@
 import type { BriefPage } from "./executive-briefs";
-import { ep010Section, type Ep010Segment } from "./ep010-agenda";
+import { EP010_AGENDA, ep010Section, type Ep010Segment } from "./ep010-agenda";
 import {
   EP010_WEEK_1,
   EP010_CHALLENGE_START,
   EP010_WEEK_2,
-  EP010_DEMO_CHECKLIST,
   EP010_COMMENT_TEMPLATE,
-  EP010_STARTER_PROMPT,
   type ChallengeStep,
 } from "./ep010-challenge";
 
 const PLAYBOOK = "https://claude.com/resources/articles/the-ai-native-sdlc-playbook";
 const FACTORY = "https://factory.strongdm.ai/";
-const HARNESS = "https://openai.com/index/harness-engineering/";
-const EVALS = "https://www.anthropic.com/research/demystifying-evals-for-ai-agents";
+const CAREERS = "https://job-boards.greenhouse.io/anthropic/jobs/";
 const COMMENTS = "https://youtube.com/live/S9jv0GSSDUo";
 
 type Entries = BriefPage["entries"];
@@ -34,22 +31,20 @@ const page = (
   ...(subtitle ? { subtitle } : {}),
 });
 
-/** Stage entries: what to ask the agent, the output, then the parts of the picture. */
-const stage = (
-  id: string,
-  title: string,
-  ask: string,
-  output: string,
-  picture: Entries,
-  takeaway: string,
-) =>
-  page(
-    "playbook",
-    id,
-    title,
-    [{ title: "Ask the agent", body: ask }, { title: "Output", body: output }, ...picture],
-    takeaway,
+/** Opens a topic: its name, and what the hosts will discuss. */
+const separator = (segment: Ep010Segment): BriefPage => {
+  const { name, promise, discuss } = EP010_AGENDA[segment];
+  return page(
+    segment,
+    `topic-${segment}`,
+    name,
+    discuss.map((title) => ({ title, body: "" })),
+    undefined,
+    promise,
   );
+};
+/** A point for the hosts to discuss, shown at the foot of a slide. */
+const discuss = (body: string) => ({ title: "Discuss", body });
 
 const challengeEntries = (steps: ChallengeStep[]): Entries =>
   steps.flatMap(({ label, topic, task, links }) => [
@@ -60,100 +55,103 @@ const challengeEntries = (steps: ChallengeStep[]): Entries =>
 export const EP010_BRIEF: BriefPage[] = [
   page(
     "recap",
+    "agenda",
+    "Tonight in Seven Topics",
+    Object.entries(EP010_AGENDA).map(([segment, { name, promise }]) => ({
+      title: name,
+      body: promise,
+      url: `/episodes/ep010/slides?slide=topic-${segment}`,
+    })),
+  ),
+  separator("recap"),
+  page(
+    "recap",
     "nine-episodes",
-    "How We Got Here",
+    "Nine Episodes Built One Workflow",
     [
       {
         title: "EP001 • What should developers learn now?",
-        body: "As AI writes more code, engineers still decide what problem to solve.",
+        body: "Problem before code",
         url: "https://www.youtube.com/live/bJTXs9y39Lw",
       },
       {
         title: "EP002 • The New Developer Playbook",
-        body: "Connect the fundamentals to real projects and practice explaining your choices.",
+        body: "Fundamentals first",
         url: "https://www.youtube.com/live/CohumEwctE4",
       },
       {
         title: "EP003 • From Prompt to Pull Request",
-        body: "Give a coding agent a bounded task, context and a way to check its work.",
+        body: "Clear, bounded tasks",
         url: "https://youtube.com/live/u114p0sd86I",
       },
       {
         title: "EP004 • Inside Software Architecture",
-        body: "Trace a request across the system. Decide where each responsibility belongs.",
+        body: "Who owns what",
         url: "https://youtube.com/live/GnvFox330Sg",
       },
       {
         title: "EP005 • The Code Works. Is It Secure?",
-        body: "Limit agent permissions and check how the application protects its data.",
+        body: "Safe data, limited access",
         url: "https://youtube.com/live/uZOfVM5zcSw",
       },
       {
         title: "EP006 • Inside the Design Review",
-        body: "Live order tracking exposed trade-offs between freshness, cost and scale.",
+        body: "Design trade-offs",
         url: "https://youtube.com/live/e8a-nKB8UcQ",
       },
       {
         title: "EP007 • Code Review 2.0",
-        body: "We connected quality metrics to the design decisions behind a change.",
+        body: "Quality you can measure",
         url: "https://youtube.com/live/VsPRogprlT8",
       },
       {
         title: "EP008 • Business Analysis 2.0",
-        body: "Turn business intent into clear rules, examples and acceptance criteria.",
+        body: "Clear rules and examples",
         url: "https://youtube.com/live/hIy10Cne7rg",
       },
       {
         title: "EP009 • Software Testing and Project Delivery",
-        body: "Independent tests and user acceptance connect implementation to business needs.",
+        body: "Evidence before release",
         url: "https://youtube.com/live/IRY9T3MclaE",
       },
     ],
-    "Each conversation added one part of the workflow. Select any episode to watch it.",
+    "Tonight we connect them: one request, from idea to release.",
   ),
-  page("recap", "one-request", "One Request, the Whole Workflow", [
-    { title: "“I want to save a workshop for later.”", body: "A learner, on a workshop site" },
-    { title: "What do they expect to happen?", body: "" },
-    { title: "Saved is not Booked", body: "We will need that difference at every stage." },
-  ]),
+  separator("updates"),
   page(
     "updates",
     "updates-2026",
-    "Six Updates Worth a Closer Look",
+    "Six AI Updates from 2026",
     [
       {
         title: "FEB • Codex app",
-        body: "Run tasks in parallel. Define the boundary of each task.",
+        body: "Run several coding tasks in parallel",
         url: "https://openai.com/index/introducing-the-codex-app/",
       },
       {
         title: "MAY • Google Antigravity 2.0",
-        body: "Use specialized subagents. Decide what context they share.",
+        body: "Split work between specialized subagents",
         url: "https://developers.googleblog.com/all-the-news-from-the-google-io-2026-developer-keynote/",
       },
       {
         title: "NOV • GitHub Copilot Fusion",
-        body: "Compare model routing on the same engineering task.",
+        body: "Route work between models",
         url: "https://www.microsoft.com/en-us/thesource-developer/Event/624/route-and-orchestrate-models-with-github-copilot-fusion",
       },
       {
         title: "DEC • OpenAI Skydive",
-        body: "Desktop actions make permission boundaries important.",
+        body: "An agent that acts on your desktop",
         url: "https://openai.com/index/meet-skydive/",
       },
       {
         title: "DEC • Anthropic Rattle",
-        body: "Rust-like research preview for verifying explicit contracts.",
+        body: "Rust-like language to verify code. Research preview",
         url: "https://github.com/anthropics/rattle",
       },
       {
         title: "DEC • Claude Opus and Sonnet 5.6",
-        body: "Compare new models with the same inputs and checks.",
+        body: "New models for coding agents",
         url: "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
-      },
-      {
-        title: "Our example of a contract",
-        body: "Saving leaves the number of available places unchanged.",
       },
       {
         title: "Timeline by @AdamHoltererer",
@@ -161,296 +159,152 @@ export const EP010_BRIEF: BriefPage[] = [
         url: "/ep010/2026-timeline.webp",
       },
     ],
-    "A practice for 2027: compare tools with the same task, the same input and the same checks.",
+    "Compare new tools on the same task, with the same checks.",
   ),
+  separator("playbook"),
   page(
     "playbook",
     "playbook-loop",
-    "“I Want to Save a Workshop for Later.”",
+    "Agents Help in All Six Stages. We Decide.",
     [
-      { title: "Plan", body: "User story and two examples" },
-      { title: "Design", body: "Data model and API contract" },
-      { title: "Build", body: "One working feature" },
-      { title: "Test", body: "Repeatable acceptance tests" },
-      { title: "Deploy", body: "Setup guide and sample data" },
-      { title: "Maintain", body: "One measurable improvement" },
+      { title: "Plan", body: "What do we need?" },
+      { title: "Design", body: "How will it work?" },
+      { title: "Build", body: "One small task at a time" },
+      { title: "Test", body: "Checked independently" },
+      { title: "Deploy", body: "Anyone can run it" },
+      { title: "Maintain", body: "Learn from real users" },
       {
         title: "Six stages: Anthropic, The AI-native SDLC playbook",
-        body: "The workshop feature and the outputs are CodeShift's example.",
+        body: "",
         url: PLAYBOOK,
       },
     ],
-    "Each stage leaves something the next stage can use. Maintain leads back to Plan.",
+    "Maintain leads back to Plan. It is a loop, not a line.",
   ),
-  stage(
-    "stage-plan",
-    "Plan: What Does “Save” Mean?",
-    "Surface the ambiguous terms in this request. Then confirm the meaning with a learner.",
-    "User story and two examples",
-    [
-      { title: "Saved", body: "It is on my shortlist.\n8 places before, 8 places after" },
-      { title: "Booked", body: "A place is reserved for me.\n8 places before, 7 places after" },
-    ],
-    "Saving creates a shortlist. It does not change capacity.",
-  ),
-  stage(
-    "stage-design",
-    "Design: Where Does the Shortlist Live?",
-    "Compare browser storage and a database for this shortlist.",
-    "Data model and API contract",
-    [
-      { title: "Profile", body: "Who is saving" },
-      { title: "SavedItem", body: "Profile + workshop" },
-      { title: "Booking", body: "Profile + workshop, uses a place" },
-      { title: "Workshop", body: "Date and capacity" },
-      { title: "Browser storage", body: "Stays on this device" },
-      { title: "Database", body: "Follows the profile across devices" },
-    ],
-    "If I open the site on another phone, should I find what I saved?",
-  ),
-  stage(
-    "stage-build",
-    "Build: Give the Agent One Complete Task",
-    "Connect the Save button to the API. Store a unique profile and workshop pair.",
-    "One working feature",
-    [
-      { title: "Save button", body: "React" },
-      { title: "API", body: "Accepts one workshop for this profile" },
-      { title: "Database", body: "One row per profile and workshop" },
-      { title: "Refresh", body: "The workshop still shows as saved" },
-    ],
-    "The task ends when the saved state survives a refresh.",
-  ),
-  stage(
-    "stage-test",
-    "Test: Check the Result and the Side Effects",
-    "Give an independent test agent the rule. Save twice and reload.",
-    "Repeatable acceptance tests",
-    [
-      { title: "Given", body: "a workshop with eight available places and an empty shortlist" },
-      { title: "When", body: "I save it twice and refresh" },
-      { title: "Then", body: "I see one saved item, eight available places and no new booking." },
-    ],
-    "One saved item is the result. An unchanged booking count is the side effect we check.",
-  ),
-  stage(
-    "stage-deploy",
-    "Deploy: Make the Setup Reproducible",
-    "Prepare a setup script. Run it in an isolated demo environment.",
-    "Setup guide and sample data",
-    [
-      { title: "1", body: "Fresh checkout" },
-      { title: "2", body: "Run the setup script" },
-      { title: "3", body: "Fresh database" },
-      { title: "4", body: "Fictional workshops" },
-      { title: "5", body: "The app runs" },
-    ],
-    "Can a colleague run it on the first day, without asking you?",
-  ),
-  stage(
-    "stage-maintain",
-    "Maintain: Learn from Actual Use",
-    "Group anonymized feedback and show what confuses learners.",
-    "One measurable improvement",
-    [
-      { title: "Finding", body: "Learners confuse Saved and Booked" },
-      { title: "Change", body: "“Saved” becomes “Saved to your list”" },
-      { title: "Measure", body: "Do fewer people ask if they are booked?" },
-      { title: "Back to Plan", body: "Add a clear message and a test for it" },
-    ],
-    "The loop closes: what we learn in use becomes the next plan.",
-  ),
-  page(
-    "factory",
-    "factory-idea",
-    "What Can We Reuse on the Next Feature?",
-    [
-      { title: "Specification", body: "Write the behavior once" },
-      { title: "Environment", body: "Make each run reproducible" },
-      { title: "Execution", body: "Keep the task small" },
-      { title: "Evaluation", body: "Describe the outcome independently" },
-      { title: "Feedback", body: "Preserve what the team learns" },
-      {
-        title: "Software Factory",
-        body: "A repeatable way to turn specifications into working changes, using agents, a prepared environment and independent behavioral checks.",
-      },
-      {
-        title: "Case study: StrongDM, Software Factories and the Agentic Moment",
-        body: "The workshop example is CodeShift's adaptation.",
-        url: FACTORY,
-      },
-    ],
-    "The feature changes every time. The setup around it does not have to.",
-  ),
-  page(
-    "factory",
-    "factory-specification",
-    "Specification: Write the Behavior Once",
-    [
-      {
-        title: "Save",
-        body: "The workshop is added to the shortlist.\nEvery booking stays as it was.",
-      },
-      {
-        title: "Remove",
-        body: "The workshop leaves the shortlist.\nEvery booking stays as it was.",
-      },
-    ],
-    "Two outcomes, each with an example. The same text guides the agent and the checks.",
-  ),
-  page(
-    "factory",
-    "factory-environment",
-    "Environment: Make Each Run Reproducible",
-    [
-      { title: "Clean workspace", body: "Every run starts the same way" },
-      { title: "Fictional records", body: "Workshops, profiles, bookings" },
-      { title: "Known toolchain", body: "Fixed versions" },
-      { title: "Start command", body: "Run the app" },
-      { title: "Test command", body: "Run the checks" },
-      { title: "Feedback", body: "The exact failure, back to the agent" },
-      {
-        title: "A separate case: OpenAI, Harness engineering",
-        body: "OpenAI's own account, not part of StrongDM's.",
-        url: HARNESS,
-      },
-    ],
-    "Harness: the workspace, tools, data and feedback an agent needs.",
-  ),
-  page(
-    "factory",
-    "factory-execution",
-    "Execution: Keep the Task Small",
-    [
-      { title: "UI", body: "Remove button on the shortlist" },
-      { title: "API", body: "Removes one saved item" },
-      { title: "Data store", body: "Deletes the saved item only" },
-      {
-        title: "Outside this task",
-        body: "Redesign the list, rename tables, change booking rules",
-      },
-    ],
-    "The smallest complete change still crosses the UI, the API and the data store.",
-  ),
-  page(
-    "factory",
-    "factory-evaluation",
-    "Evaluation: Describe the Outcome Independently",
-    [
-      { title: "Start", body: "I already have a booking" },
-      { title: "Save", body: "The same workshop" },
-      { title: "Remove", body: "From the shortlist" },
-      { title: "Fact 1", body: "The shortlist is empty" },
-      { title: "Fact 2", body: "My booking is unchanged" },
-      {
-        title: "If a check fails",
-        body: "Send the precise failure to the next attempt. Keep the case as a regression test. Set a limit on repeated attempts.",
-      },
-      {
-        title: "Anthropic, Designing evaluations for agents",
-        body: "More on agent evaluations",
-        url: EVALS,
-      },
-    ],
-    "I booked, then removed the workshop from Saved. My booking should still be there.",
-  ),
-  page(
-    "factory",
-    "factory-reuse",
-    "Next Feature: Group Saved Workshops by Topic",
-    [
-      { title: "Keep", body: "Clean workspace and toolchain" },
-      { title: "Keep", body: "Fictional records and setup" },
-      { title: "Keep", body: "Start and test commands" },
-      { title: "Keep", body: "Feedback and regression tests" },
-      { title: "New", body: "A saved workshop appears under its topic" },
-      { title: "New", body: "A topic with nothing saved" },
-      { title: "New", body: "Grouping leaves every booking unchanged" },
-    ],
-    "Keep the setup. Replace the examples that define success.",
-  ),
-  page(
-    "roles",
-    "fde-customer",
-    "Who Works Alongside the Customer?",
-    [
-      {
-        title: "A training provider keeps getting the same question",
-        body: "“I saved the workshop. Is my place booked?”",
-      },
-      {
-        title: "Forward Deployed Engineer (FDE)",
-        body: "Observes the support staff with the customer and tries clearer wording first.",
-      },
-      {
-        title: "Applied AI Engineer",
-        body: "Helps design the integration and the evaluations.",
-        url: "https://job-boards.greenhouse.io/anthropic/jobs/5057647008",
-      },
-      {
-        title: "Technical Deployment Lead",
-        body: "Aligns scope, stakeholders and outcome measures.",
-      },
-    ],
-    "Examples based on current Anthropic roles. Other employers may split the work differently.",
-  ),
-  page(
-    "roles",
-    "fde-pilot",
-    "From a Customer Problem to a Measurable Pilot",
-    [
-      {
-        title: "Observe",
-        body: "Record the time staff spend on a typical question, and the errors.",
-      },
-      { title: "Scope", body: "Draft answers only, using fictional records." },
-      { title: "Evaluate", body: "Compare answers with known records, including missing ones." },
-      { title: "Pilot", body: "Small group. Compare time and accuracy with the old way." },
-      {
-        title: "Your one-page pilot brief",
-        body: "The user problem, the simplest alternative, the baseline and the result.",
-      },
-    ],
-    "A CodeShift exercise. It is not part of Anthropic's curriculum.",
-  ),
-  page(
-    "roles",
-    "fde-path",
-    "Where to Learn the FDE Role",
-    [
-      {
-        title: "Claude Forward Deployed Engineer learning path",
-        body: "Anthropic's partner training. It may ask you to sign in, and access may vary.",
-        url: "https://anthropic-partners.skilljar.com/path/claude-fde",
-      },
-      {
-        title: "FDE field guide, from idea to deployment",
-        body: "Public. How Anthropic works with customers, from discovery to rollout.",
-        url: "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents",
-      },
-      {
-        title: "Anthropic careers",
-        body: "Read current role descriptions before you choose what to study.",
-        url: "https://www.anthropic.com/careers/jobs",
-      },
-    ],
-    "If the learning path asks for partner access, start with the field guide.",
-  ),
-  page("comb", "comb-shaped", "The Agentic Software Engineer", [
+  page("playbook", "our-example", "Our Example: Save a Workshop for Later", [
+    { title: "The app", body: "A website where people find and book workshops" },
+    { title: "The user asks", body: "“I want to save a workshop for later.”" },
+    {
+      title: "Why we use it",
+      body: "It looks like one button, but it needs all six stages",
+    },
+    discuss("What does “save” mean to you?"),
+  ]),
+  page("playbook", "plan-design", "Plan and Design: Agree on What “Save” Means", [
+    { title: "Plan · Agent", body: "Asks what the unclear words mean" },
+    { title: "Plan · We decide", body: "Saved is not booked" },
+    { title: "Design · Agent", body: "Compares the options" },
+    { title: "Design · We decide", body: "One list on all my devices" },
+    discuss("I saved it on my laptop. Should I find it on my phone?"),
+  ]),
+  page("playbook", "build-test", "Build and Test: Small Task, Independent Check", [
+    { title: "Build · Agent", body: "Connects button, API and database" },
+    { title: "Build · We decide", body: "One small, complete task" },
+    { title: "Test · Agent", body: "Saves twice, then refreshes" },
+    { title: "Test · We decide", body: "What must never change" },
+    discuss("The screen says “Saved”. Is that enough to trust it?"),
+  ]),
+  page("playbook", "deploy-maintain", "Deploy and Maintain: Release, Then Learn", [
+    { title: "Deploy · Agent", body: "Writes the setup script" },
+    { title: "Deploy · We decide", body: "When it is ready to release" },
+    { title: "Maintain · Agent", body: "Groups what users tell us" },
+    { title: "Maintain · We decide", body: "What to improve next" },
+    discuss("Can a new colleague run your project on day one?"),
+  ]),
+  separator("factory"),
+  page("factory", "factory-idea", "Software Factory: Specs In, Working Software Out", [
+    { title: "Specification", body: "" },
+    { title: "Environment", body: "" },
+    { title: "Execution", body: "" },
+    { title: "Evaluation", body: "" },
+    { title: "Feedback", body: "" },
+    {
+      title: "What it is",
+      body: "People write the specs. Agents build. Automatic checks decide what passes.",
+    },
+    {
+      title: "Where it started: StrongDM",
+      body: "Their AI team started in July 2025. They published their story in February 2026.",
+      url: FACTORY,
+    },
+  ]),
+  page("factory", "factory-points", "Would You Ship Code No Human Reviewed?", [
+    { title: "StrongDM’s two rules", body: "“Code must not be written by humans.”" },
+    { title: "StrongDM’s two rules", body: "“Code must not be reviewed by humans.”" },
+    { title: "The spec becomes the real work", body: "Unclear spec, wrong software" },
+    { title: "The checks must be independent", body: "Often stored outside the codebase" },
+    { title: "The setup is reused", body: "New feature, same factory" },
+    discuss("Which part of your work would you trust to a factory?"),
+    { title: "StrongDM: Software Factories", body: "", url: FACTORY },
+  ]),
+  separator("roles"),
+  page("roles", "new-roles", "New Job Titles Are Appearing", [
+    {
+      title: "Forward Deployed Engineer (FDE)",
+      body: "Builds AI applications inside the customer’s own systems",
+      url: `${CAREERS}5302966008`,
+    },
+    {
+      title: "Applied AI Engineer",
+      body: "Helps customers design, pilot and evaluate AI solutions",
+      url: `${CAREERS}5057647008`,
+    },
+    {
+      title: "AgentOps Engineer",
+      body: "Runs approvals, permissions and metrics for agents",
+      url: `${CAREERS}5392856008`,
+    },
+    {
+      title: "Technical Deployment Lead",
+      body: "Leads AI deployments from scope to production",
+      url: `${CAREERS}5017903008`,
+    },
+    {
+      title: "AI Engineer",
+      body: "No. 1 on LinkedIn’s list of rising US jobs, January 2026",
+      url: "https://news.linkedin.com/2026/2026-Davos-Press-Release",
+    },
+    {
+      title: "Examples from Anthropic’s careers page and LinkedIn",
+      body: "Duties differ between companies.",
+    },
+    discuss("Is this a new job, or the same engineer with a new title?"),
+  ]),
+  page("roles", "fde-path", "FDE Roadmap: From AI Basics to the Customer", [
+    { title: "AI fluency", body: "For builders" },
+    { title: "Claude Platform", body: "Models and the API" },
+    { title: "Claude Code", body: "Daily work, then long tasks" },
+    { title: "MCP and skills", body: "Connect and extend agents" },
+    { title: "Delivery", body: "Scope, pilot, measure" },
+    { title: "Adoption", body: "Help the company use it" },
+    {
+      title: "Claude FDE learning path",
+      body: "Anthropic’s partner training. May need sign-in",
+      url: "https://anthropic-partners.skilljar.com/path/claude-fde",
+    },
+    {
+      title: "FDE field guide",
+      body: "Public. Start here if the path is locked",
+      url: "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents",
+    },
+    discuss("Which step is missing from your experience?"),
+  ]),
+  separator("comb"),
+  page("comb", "comb-shaped", "Broad Skills on Top, Deep Skills Below", [
     {
       title: "Comb-shaped skills model",
       body: "Shared engineering skills across the top, and five disciplines below: Computer Science & Programming Foundations, Core Software Development, AI Literacy & Agentic Coding, System Design & Software Architecture, Developing AI Applications.",
       url: "/ep010/Agentic-Software-Engineer.webp",
     },
-    {
-      title: "Choose one",
-      body: "Which part of Workshop Finder have you never built before?",
-    },
+    { title: "Why this picture", body: "An engineer needs more than one specialty" },
+    { title: "How to read it", body: "Shared skills on top, five deep areas below" },
+    discuss("Which area will you start with?"),
   ]),
+  separator("challenge"),
   page(
     "challenge",
     "worxforge-case",
-    "Your First Challenge in 2027",
+    "The Challenge: One App in Two Weeks",
     [
       {
         title: "Two weeks. One working application.",
@@ -463,31 +317,21 @@ export const EP010_BRIEF: BriefPage[] = [
   page(
     "challenge",
     "learning-week",
-    "Week 1 • Study",
+    "Week 1: Study One Topic a Day",
     challengeEntries(EP010_WEEK_1),
     "One topic a day, then two days to connect the pieces. Choose the lessons you need.",
   ),
   page(
     "challenge",
     "workshop-finder",
-    "Week 2 • Requirements and implementation with a coding agent",
+    "Week 2: Build It with a Coding Agent",
     challengeEntries(EP010_WEEK_2),
     "Workshop Finder: browse, save, book and cancel, with fictional data. R11 is optional.",
   ),
   page(
     "challenge",
-    "copilot-prompt",
-    "Your Day 8 Prompt, and What Success Looks Like",
-    [
-      { title: "Starter prompt for your coding agent", body: EP010_STARTER_PROMPT },
-      ...EP010_DEMO_CHECKLIST.map((body, i) => ({ title: `${i + 1}`, body })),
-    ],
-    "Copy the prompt and tick the checklist on the EP010 page.",
-  ),
-  page(
-    "challenge",
     "share-project",
-    "Share Your GitHub Repo and Feedback",
+    "After Two Weeks: Share Your Repo",
     [
       ...EP010_COMMENT_TEMPLATE.split("\n").map((line) => {
         const [title, body] = line.split(": ");

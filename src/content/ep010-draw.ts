@@ -341,82 +341,28 @@ export class Scene {
     this.link(entry.url, entry.title, 56, y - 4, 1750, 44);
   }
 
-  /** Stations the request travels through. The bookmark arrives from the previous one. */
-  rail(stations: [string, string, Ink][], current: number) {
-    const pitch = 1808 / stations.length;
-    const y = 254;
-    const x = (i: number) => 56 + pitch * i + 30;
-    this.line(
-      [
-        [x(0), y],
-        [x(stations.length - 1), y],
-      ],
-      "border",
-      6,
-      false,
-    );
-    if (current > 0)
-      this.line(
-        [
-          [x(0), y],
-          [x(current), y],
-        ],
-        "teal",
-        6,
-        false,
-      );
-    stations.forEach(([name, icon, ink], i) => {
-      const active = i === current;
-      const width = measureText(name, 30, "title") + 24;
-      this.box(x(i), y - 24, width + 44, 48, { fill: "background", r: 0 });
-      if (!active) {
-        this.disc(x(i), y, 28, { fill: "background" });
-        this.disc(x(i), y, 28, {
-          fill: i < current ? "teal" : "panel",
-          alpha: i < current ? 0.22 : 1,
-          line: i < current ? "teal" : "border",
-        });
-        this.icon(
-          i < current ? "check" : icon,
-          x(i) - 16,
-          y - 16,
-          32,
-          i < current ? "teal" : "dim",
-        );
-      }
-      this.text(name, x(i) + 46, y - 26, pitch - 84, 52, {
-        size: active ? 32 : 28,
+  /** The six stages as one strip, with the current ones lit. Keeps the loop in view. */
+  stages(active: number[], y = 228) {
+    const w = (1808 - 5 * 14) / 6;
+    STAGES.forEach(([name, icon, ink], i) => {
+      const on = active.includes(i);
+      const x = 56 + i * (w + 14);
+      this.box(x, y, w, 62, { fill: on ? ink : "panel", r: 31 });
+      this.icon(icon, x + 24, y + 14, 34, on ? "background" : "dim");
+      this.text(name, x + 74, y, w - 84, 62, {
+        size: 30,
         bold: true,
-        color: active ? ink : i < current ? "foreground" : "dim",
+        color: on ? "background" : "dim",
       });
     });
-    if (current < 0) return;
-    const ink = stations[current]![2];
-    this.arrive({ dx: current ? -pitch : 0, dy: 0 }, () => {
-      this.disc(x(current), y, 38, { fill: "background" });
-      this.disc(x(current), y, 38, { fill: ink });
-      this.icon("bookmark", x(current) - 21, y - 21, 42, "background");
-    });
   }
 
-  /** What to ask the coding agent at this stage. */
-  ask(label: string, prompt: string, ink: Ink) {
-    this.box(56, 314, 1808, 84, { fill: ink, alpha: 0.14, r: 42 });
-    this.disc(98, 356, 34, { fill: ink });
-    this.icon("bot", 77, 335, 42, "background");
-    this.text(label, 152, 314, 240, 84, { size: 28, bold: true, color: ink });
-    this.text(prompt, 400, 314, 1430, 84, { size: 32 });
-  }
-
-  /** What the stage leaves behind, bottom right. */
-  output(value: string, ink: Ink) {
-    const width = Math.ceil(measureText(value, 30, "title")) + 250;
-    const x = 1864 - width;
-    this.box(x, 926, width, 76, { fill: ink, r: 38 });
-    this.icon("file-check", x + 26, 944, 40, "background");
-    this.text("Output", x + 78, 926, 130, 76, { size: 26, mono: true, color: "background" });
-    this.text(value, x + 198, 926, width - 220, 76, { size: 30, bold: true, color: "background" });
-    return x;
+  /** The question to talk about, always at the foot of the slide. */
+  discuss(question: string, ink: Ink, y = 906) {
+    this.box(56, y, 1808, 96, { fill: ink, r: 48 });
+    this.icon("message-circle", 92, y + 22, 52, "background");
+    this.text("Discuss", 164, y, 170, 96, { size: 30, mono: true, color: "background" });
+    this.text(question, 334, y, 1490, 96, { size: 44, bold: true, color: "background" });
   }
 }
 
@@ -428,15 +374,34 @@ export const isometric =
   (ox: number, oy: number, scale = 1, slope = 0.5): Project =>
   (x, y, z) => [ox + (x - y) * 0.866 * scale, oy + ((x + y) * slope - z) * scale];
 
-const SEGMENTS = Object.values(EP010_AGENDA).map((segment) => ({
-  name: segment.name,
-  slides: Object.entries(segment.slides) as [string, number][],
+/** One colour and icon per topic, the same on the agenda, the separator and every slide. */
+const LOOKS: [Ink, string][] = [
+  ["primary", "history"],
+  ["teal", "sparkles"],
+  ["violet", "repeat"],
+  ["amber", "factory"],
+  ["rose", "briefcase"],
+  ["green", "graduation-cap"],
+  ["primary", "rocket"],
+];
+export const TOPICS = Object.entries(EP010_AGENDA).map(([id, topic], i) => ({
+  ...topic,
+  id,
+  number: i + 1,
+  ink: LOOKS[i]![0],
+  icon: LOOKS[i]![1],
+  minutes: Object.values<number>(topic.slides).reduce((sum, n) => sum + n, 0),
+  ids: Object.entries<number>(topic.slides),
 }));
+export const topicOf = (id: string) =>
+  ["cover", "agenda"].includes(id)
+    ? undefined
+    : TOPICS.find((topic) => topic.ids.some(([slide]) => slide === id));
 
-/** Background, heading and the hour as a track: seven segments sized by their minutes. */
+/** Background, the topic this slide belongs to, and the hour as a track of seven topics. */
 export function frame(s: DeckSlide, index: number, total: number): Scene {
   const c = new Scene();
-  const at = SEGMENTS.findIndex((segment) => segment.slides.some(([id]) => id === s.id));
+  const topic = topicOf(s.id);
   c.nodes.push({ kind: "rect", x: 0, y: 0, width: 1920, height: 1080, ink: "background" });
   const grid: string[] = [];
   for (let x = 60; x < 1920; x += 120) grid.push(`M${x} 0L${x} 1080`);
@@ -452,32 +417,35 @@ export function frame(s: DeckSlide, index: number, total: number): Scene {
     strokeWidth: 1,
     opacity: 0.16,
   });
-  c.nodes.push({ kind: "image", x: 56, y: 22, width: 46, height: 46, src: logo.url });
-  c.text("CodeShift", 116, 20, 180, 50, { size: 30, bold: true });
-  c.text("EP010", 290, 20, 120, 50, { size: 26, mono: true, color: "teal" });
-  c.text(at < 0 ? s.section : SEGMENTS[at]!.name, 900, 20, 964, 50, {
-    size: 26,
-    color: "muted",
-    align: "right",
-  });
+  // A separator already shows its topic in full.
+  if (topic && !s.id.startsWith("topic-")) {
+    c.disc(82, 44, 26, { fill: topic.ink });
+    c.text(String(topic.number), 56, 18, 52, 52, {
+      size: 32,
+      bold: true,
+      color: "background",
+      align: "center",
+    });
+    c.text(topic.name, 126, 18, 1300, 52, { size: 34, bold: true, color: topic.ink });
+  } else
+    c.text(s.part === "resources" ? "Resources" : "10th Episode Special", 56, 18, 1300, 52, {
+      size: 34,
+      bold: true,
+      color: "teal",
+    });
+  c.nodes.push({ kind: "image", x: 1534, y: 21, width: 46, height: 46, src: logo.url });
+  c.text("CodeShift", 1594, 18, 170, 52, { size: 30, bold: true });
+  c.text("EP010", 1764, 18, 100, 52, { size: 26, mono: true, color: "teal", align: "right" });
   let x = 56;
-  let passed = true;
-  SEGMENTS.forEach((segment, i) => {
-    const minutes = segment.slides.reduce((sum, [, n]) => sum + n, 0);
-    const width = (minutes / 60) * (1808 - 6 * 8);
+  const ids = TOPICS.flatMap((item) => item.ids.map(([id]) => id));
+  const at = ids.includes(s.id) ? ids.indexOf(s.id) : ids.length;
+  for (const item of TOPICS) {
+    const width = (item.minutes / 60) * (1808 - 6 * 8);
     c.box(x, 82, width, 8, { fill: "border", r: 4 });
-    let done = 0;
-    for (const [id, n] of segment.slides) {
-      if (passed) done += n;
-      if (id === s.id) passed = false;
-    }
-    if (done || at < 0)
-      c.box(x, 82, at < 0 ? width : (width * done) / minutes, 8, {
-        fill: i === at ? "teal" : "primary",
-        r: 4,
-      });
+    const done = item.ids.reduce((sum, [id, n]) => sum + (ids.indexOf(id) <= at ? n : 0), 0);
+    if (done) c.box(x, 82, (width * done) / item.minutes, 8, { fill: item.ink, r: 4 });
     x += width + 8;
-  });
+  }
   c.text("Think Beyond the Code.", 56, 1028, 600, 34, { size: 22, mono: true, color: "dim" });
   c.text(`${index + 1} / ${total}`, 1664, 1028, 200, 34, {
     size: 22,

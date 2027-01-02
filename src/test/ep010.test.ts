@@ -53,7 +53,7 @@ describe("EP010", () => {
 
   it("has one 2026 slide with six linked updates", () => {
     const updates = EP010_BRIEF.filter((page) => page.section === ep010Section("updates"));
-    expect(updates.map((page) => page.id)).toEqual(["updates-2026"]);
+    expect(updates.map((page) => page.id)).toEqual(["topic-updates", "updates-2026"]);
     expect(urls("updates-2026").filter((url) => !url.includes("/ep010/"))).toHaveLength(6);
   });
 
@@ -147,11 +147,37 @@ describe("EP010", () => {
       }
   });
 
-  it("builds every stage and factory slide, and finishes each one complete", () => {
-    const building = deck.filter((item) => /^(stage|factory)-/.test(item.id));
-    expect(building).toHaveLength(12);
-    for (const item of building)
-      expect(Math.max(...item.nodes.map((node) => node.step ?? 0)), item.id).toBeGreaterThan(0);
+  it("opens each of the seven topics with a separator, and lists them on the agenda", () => {
+    const topics = Object.entries(EP010_AGENDA);
+    expect(deck[1]!.id).toBe("agenda");
+    expect(urls("agenda")).toEqual(
+      topics.map(([id]) => expect.stringContaining(`/episodes/ep010/slides?slide=topic-${id}`)),
+    );
+    topics.forEach(([id, topic], i) => {
+      const [first] = Object.keys(topic.slides).filter((key) => !["cover", "agenda"].includes(key));
+      expect(first).toBe(`topic-${id}`);
+      const text = textOf(slide(first!).nodes);
+      expect(text).toContain(`Topic ${i + 1} of 7`);
+      for (const words of [topic.name, ...topic.discuss]) expect(text).toContain(words);
+    });
+  });
+
+  it("names the topic and states a title on every other slide", () => {
+    for (const topic of Object.values(EP010_AGENDA))
+      for (const id of Object.keys(topic.slides)) {
+        if (["cover", "agenda"].includes(id) || id.startsWith("topic-")) continue;
+        const text = textOf(slide(id).nodes);
+        expect(text, id).toContain(topic.name);
+        expect(text, id).toContain(slide(id).title);
+      }
+  });
+
+  it("introduces the Software Factory in three slides, with its source", () => {
+    expect(Object.keys(EP010_AGENDA.factory.slides)).toHaveLength(3);
+    expect(urls("factory-idea")).toContain("https://factory.strongdm.ai/");
+  });
+
+  it("finishes every build complete", () => {
     for (const item of deck)
       for (const node of item.nodes)
         if (node.until !== undefined) {

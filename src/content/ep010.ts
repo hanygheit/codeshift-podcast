@@ -44,7 +44,7 @@ export const EP010: Episode = {
     "Saved is not Booked. Agree on the words before an agent writes the code.",
     "Check the result and the side effects, with examples written independently of the code.",
     "A Software Factory reuses the workspace, tools, commands and feedback. Only the examples change.",
-    "Try the simplest change with the customer before you build an AI assistant.",
+    "New titles are appearing, such as Forward Deployed Engineer, who builds AI applications inside the customer’s systems.",
   ],
   actionItems: [
     "Write down what “save” and “book” mean before you write code.",
@@ -72,7 +72,7 @@ export const EP010: Episode = {
     summaryHeadline: EP010_SUBTITLE,
     summary: [
       "EP010 is the 10th Episode Special. It starts with nine episodes in four minutes and connects them into one workflow.",
-      "One request, saving a workshop for later, goes through Plan, Design, Build, Test, Deploy and Maintain, then through a Software Factory.",
+      "One request, saving a workshop for later, goes through Plan, Design, Build, Test, Deploy and Maintain, and then we ask what a Software Factory changes.",
       "It closes with Your First Challenge in 2027: one week to study, one week to define and build an app with a coding agent.",
     ],
     lessons: [
@@ -82,14 +82,14 @@ export const EP010: Episode = {
         link: { label: "Open the six stages", url: "/episodes/ep010/slides?slide=playbook-loop" },
       },
       {
-        title: "See what a Software Factory reuses",
-        body: "A specification, a prepared environment, small tasks, independent checks and feedback.",
+        title: "See what a Software Factory is",
+        body: "What it is, where the idea started and whether you would trust it.",
         link: { label: "Open the factory", url: "/episodes/ep010/slides?slide=factory-idea" },
       },
       {
-        title: "Take a customer problem to a pilot",
-        body: "What a Forward Deployed Engineer does, and where to learn the role.",
-        link: { label: "Open the FDE section", url: "/episodes/ep010/slides?slide=fde-customer" },
+        title: "Meet the new roles in the AI era",
+        body: "Some of the new job titles, and the roadmap for the Forward Deployed Engineer (FDE).",
+        link: { label: "Open the new roles", url: "/episodes/ep010/slides?slide=new-roles" },
       },
       {
         title: "Choose one unfamiliar part",
@@ -99,7 +99,7 @@ export const EP010: Episode = {
       {
         title: "Start your first challenge in 2027",
         body: "Two weeks: study with the WorxForge plan, then define and build Workshop Finder with a coding agent.",
-        link: { label: "Open the challenge", url: "/episodes/ep010/slides?slide=learning-week" },
+        link: { label: "Open the challenge", url: "/episodes/ep010/slides?slide=worxforge-case" },
       },
     ],
     actions: [

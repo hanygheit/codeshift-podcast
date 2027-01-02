@@ -52,11 +52,12 @@ this repository is public, so they are never committed. In the presenter window,
 Markdown file under **Host notes (.md)**. It is read in that browser only and is not uploaded. Each
 block starts with `### slide-id · 0:30 · 2.5 min`.
 
-The title, agenda and slide minutes are in `src/content/ep010-agenda.ts`. The challenge tasks and
+The title, the seven topics, their discussion points and the slide minutes are in
+`src/content/ep010-agenda.ts`; each topic opens with a separator slide drawn from it. The challenge tasks and
 links are in `src/content/ep010-challenge.ts` and appear on the slides and on the episode page.
 
 The slides are drawn by `ep010-playbook.ts`, `ep010-factory.ts` and `ep010-presentation.ts` with the
-shared objects in `ep010-draw.ts` (workshop card, eight places, stage track, solid blocks). Without
+shared objects in `ep010-draw.ts` (topic header, workshop card, stage strip, discussion bar). Without
 Live mode each slide plays its build once by itself. Reduced-motion settings show it complete.
 
 ### EP009: The Agentic SDLC

@@ -45,7 +45,7 @@ describe("EP010 live slide progression", () => {
   });
 
   it("steps forward and backward before URL navigation and persists only the session mode", () => {
-    render(<DeckPlayer ep={EP010} slideId="factory-reuse" />);
+    render(<DeckPlayer ep={EP010} slideId="factory-points" />);
     const live = screen.getByRole("button", { name: "Live mode" });
     expect(live).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(live);
@@ -68,7 +68,7 @@ describe("EP010 live slide progression", () => {
     expect(navigate).toHaveBeenLastCalledWith({
       to: "/episodes/$slug/slides",
       params: { slug: "ep010" },
-      search: { slide: "fde-customer" },
+      search: { slide: "topic-roles" },
       resetScroll: false,
     });
     fireEvent.click(live);
@@ -93,23 +93,21 @@ describe("EP010 live slide progression", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("replaces the opening question when its answer arrives, and animates only in the player", () => {
-    const { container } = render(<DeckPlayer ep={EP010} slideId="stage-plan" />);
+  it("shows each point on its own press, and animates only in the player", () => {
+    const { container } = render(<DeckPlayer ep={EP010} slideId="factory-idea" />);
     const shown = (text: string) =>
       [...container.querySelectorAll("svg.deck-slide text")].some((node) =>
         node.textContent?.includes(text),
       );
-    expect(shown("On a list?")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Live mode" }));
-    expect(shown("On a list?")).toBe(true);
-    expect(shown("It is on my shortlist.")).toBe(false);
+    expect(shown("What it is")).toBe(true);
+    expect(shown("Where it started")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
-    expect(shown("On a list?")).toBe(false);
-    expect(shown("It is on my shortlist.")).toBe(true);
+    expect(shown("Where it started")).toBe(true);
     expect(container.querySelector(".deck-enter")).not.toBeNull();
 
     const slides = buildDeck(EP010);
-    const index = slides.findIndex((slide) => slide.id === "stage-plan");
+    const index = slides.findIndex((slide) => slide.id === "factory-idea");
     const still = render(
       <SlideFrame ep={EP010} slide={slides[index]!} index={index} total={slides.length} />,
     );
