@@ -23,8 +23,6 @@ export interface BriefPage {
   emphasis?: number;
   /** Episode-local poll ID for the interactive slide overlay. */
   pollId?: string;
-  labId?:
-    "comb-builder" | "next-100-hours" | "career-decisions" | "ask-codeshift" | "defend-solution";
   entries: { title: string; body: string; url?: string }[];
 }
 

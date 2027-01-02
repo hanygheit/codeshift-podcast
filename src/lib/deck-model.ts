@@ -34,7 +34,20 @@ export type Ink =
   | "green"
   | "qr-background"
   | "qr-foreground";
-export type Primitive = { step?: number } & (
+/** Optional build and motion hints. Static output (PDF, thumbnails, reading) shows the finished slide. */
+export interface PrimitiveMotion {
+  /** Live mode shows the node from this step on. */
+  step?: number;
+  /** Live mode removes the node at this step; the finished slide leaves it out. */
+  until?: number;
+  /** How the node arrives: drawn along its path, or moved in from an offset in pixels. */
+  enter?: "draw" | { dx: number; dy: number };
+  /** Seconds to wait before it arrives. */
+  delay?: number;
+  /** Continuous motion: `flow` runs a dashed line, `float` lifts the node gently. */
+  motion?: "flow" | "float";
+}
+export type Primitive = PrimitiveMotion & (
   | {
       kind: "text";
       x: number;
@@ -99,7 +112,6 @@ export interface DeckSlide {
   cards?: boolean;
   emphasis?: number;
   pollId?: string;
-  labId?: NonNullable<BriefPage["labId"]>;
   objective?: string;
   topics?: string;
   packageId?: string;
@@ -600,7 +612,7 @@ export function buildDeck(ep: Episode): DeckSlide[] {
     if (ep.id === "ep007") s.nodes = ep007PresentationNodes(s);
     if (ep.id === "ep008") s.nodes = ep008PresentationNodes(s);
     if (ep.id === "ep009") s.nodes = ep009PresentationNodes(s);
-    if (ep.id === "ep010") s.nodes = ep010PresentationNodes(s);
+    if (ep.id === "ep010") s.nodes = ep010PresentationNodes(s, i, slides.length);
     const poll = ep.livePolls?.[s.id];
     if (poll?.challenge === "spot-the-bugs")
       s.nodes = spotTheBugsSlideNodes(s, { index: i + 1, total: slides.length });

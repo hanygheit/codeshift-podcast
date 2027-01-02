@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, Bell, BookOpen, Youtube } from 'lucide-react';
 import { EpisodePoll } from "@/components/episode-poll";
 import { EpisodeLivePollList } from "@/components/episode-live-poll-list";
+import { Ep010Challenge } from "@/components/ep010-challenge";
 import { PageShell } from '@/components/page-shell';
 import { Tag } from '@/components/site';
 import { Button } from '@/components/ui/button';
@@ -109,6 +110,7 @@ function EpisodePage() {
         <p className="eyebrow">Inside this episode</p><h2 className="mt-2 text-2xl font-semibold">What you’ll learn</h2>
         <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-2">{ideas.map((idea, i) => <div key={idea.title} className="flex gap-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary font-mono text-sm font-medium text-primary">0{i + 1}</span><div><h3 className="font-semibold">{idea.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{idea.body}</p>{idea.link && <a className="mt-2 inline-block text-sm text-primary hover:underline" href={idea.link.url} target="_blank" rel="noopener noreferrer">{idea.link.label} ↗</a>}</div></div>)}</div>
       </section>
+      {ep.id === "ep010" && <Ep010Challenge />}
       <details className="mt-8 border-y py-4"><summary className="cursor-pointer text-sm font-semibold">Watch here</summary><div className="mt-4 max-w-2xl"><YouTubeEmbed id={ep.youtubeVideoId} title={ep.title} thumbnail={ep.thumbnail} /></div></details>
       <nav aria-label="Episode navigation" className="mt-7 grid gap-5 sm:grid-cols-2">
         {prev ? <Link to="/episodes/$slug" params={{ slug: prev.slug }} className="flex items-center gap-3 py-3 hover:text-teal"><ArrowLeft className="h-5 w-5 shrink-0" /><span><span className="block text-xs text-muted-foreground">Previous / EP{pad(prev.number)}</span><span className="mt-1 block text-sm font-semibold">{prev.shortTitle}</span></span></Link> : <span />}

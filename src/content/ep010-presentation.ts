@@ -1,378 +1,287 @@
-import { Draw } from "@/lib/deck-draw";
-import { type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
+import ep001Cover from "@/assets/ep001.png.asset.json";
+import qr from "@/assets/ep010-challenge-qr.json";
+import { measureText, type DeckSlide, type Ink, type Primitive } from "@/lib/deck-model";
+import { EP010_SUBTITLE, EP010_TITLE, EP010_TOPIC } from "./ep010-agenda";
 import {
-  CAREER_PROFILES,
-  categories,
-  categoryKeys,
-  competencies,
-  profileNote,
-  roles,
-  STARTING_100_HOUR_PLANS,
-  type Depths,
-} from "./ep010-careers";
-import { decisions } from "./ep010-exercises";
-import { plans } from "./ep010-slides";
-import { EP010_EVIDENCE } from "./ep010-evidence";
+  EP010_CHALLENGE_START,
+  EP010_WEEK_1,
+  EP010_WEEK_2,
+  splitLinks,
+  type ChallengeLink,
+} from "./ep010-challenge";
+import { frame, Scene, STAGES, takeaway } from "./ep010-draw";
+import { FACTORY_SCENES, machines } from "./ep010-factory";
+import { PLAYBOOK_SCENES } from "./ep010-playbook";
 
-const inks: Ink[] = ["primary", "teal", "violet", "amber", "rose", "green", "primary"];
-const site = "https://codeshift-podcast.lovable.app";
-function reveal(d: Draw, step: number, draw: () => void) {
-  const start = d.nodes.length;
-  draw();
-  if (step) for (const node of d.nodes.slice(start)) node.step = Math.max(node.step ?? 0, step);
-}
-function text(
-  d: Draw,
-  value: string,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  size = 32,
-  color: Ink = "foreground",
-  bold = false,
-) {
-  d.text(value, {
-    x: x / 144,
-    y: y / 144,
-    w: w / 144,
-    h: h / 144,
-    size: size / 2,
-    color,
-    bold,
-    valign: "middle",
+type Draw = (c: Scene, s: DeckSlide) => void;
+
+/** Opening frame: the title, where we started, and the factory the hour walks through. */
+const cover: Draw = (c, s) => {
+  const [first] = s.entries;
+  c.glow(1380, 560, 400, "primary");
+  c.glow(420, 420, 380, "violet", 0.01);
+  c.text("The 2027", 56, 122, 1000, 130, { size: 128, bold: true, color: "amber" });
+  c.text(EP010_TITLE.replace("The 2027 ", ""), 56, 252, 1100, 130, { size: 112, bold: true });
+  c.text(EP010_TOPIC, 56, 394, 1000, 70, { size: 52, bold: true, color: "teal" });
+  c.text(EP010_SUBTITLE, 56, 462, 1000, 52, { size: 36, color: "muted" });
+  c.text("Saturday 2 January 2027 · 7:00 PM Cairo · 60 minutes", 56, 528, 1000, 44, {
+    size: 29,
+    bold: true,
   });
-}
-function box(d: Draw, x: number, y: number, w: number, h: number, fill: Ink = "panel") {
-  d.box(x / 144, y / 144, w / 144, h / 144, { fill, line: null, r: 0.04 });
-}
-function link(d: Draw, url: string, label: string, x: number, y: number, w: number, h: number) {
-  d.link(url.startsWith("/") ? site + url : url, label, x / 144, y / 144, w / 144, h / 144);
-}
-
-function drawComb(
-  d: Draw,
-  values: Depths,
-  { x, y, w, h, target }: { x: number; y: number; w: number; h: number; target?: Depths },
-) {
-  const unit = w / 11;
-  const bar = h * (0.12 + values.domain * 0.035);
-  box(d, x, y, w, bar / 2, "violet");
-  box(d, x, y + bar / 2, w, bar / 2, "teal");
-  if (target)
-    d.box(x / 144, y / 144, w / 144, (h * (0.12 + target.domain * 0.035)) / 144, {
-      fill: null,
-      line: "foreground",
-      dash: true,
-    });
-  competencies.forEach(([key, , category, short], i) => {
-    if (key === "domain") return;
-    const left = x + i * unit + unit * 0.1;
-    const depth = (h * 0.66) / 5;
-    const color = inks[categoryKeys.indexOf(category)]!;
-    if (values[key]) box(d, left, y + bar, unit * 0.8, depth * values[key], color);
-    if (target?.[key])
-      d.box(left / 144, (y + bar) / 144, (unit * 0.8) / 144, (depth * target[key]) / 144, {
-        fill: null,
-        line: "foreground",
-        dash: true,
-        lw: 2,
-      });
-    if (w > 1000) text(d, short, left, y + h, unit - 8, 48, 28, color, true);
+  c.text("10th Episode Special · Hany Saad & Ahmed Mamdoh", 56, 572, 1000, 40, {
+    size: 28,
+    color: "muted",
   });
-}
+  machines(c, 150, 838, 0.92, () => 0, 0.012);
+  c.box(1344, 122, 520, 496, { fill: "panel", line: "teal", r: 26 });
+  c.image(ep001Cover.url, 1364, 142, 480, 301);
+  c.text("Where we started", 1364, 452, 300, 36, { size: 26, mono: true, color: "teal" });
+  c.text("EP001 >", 1664, 452, 180, 36, { size: 26, bold: true, color: "teal", align: "right" });
+  c.text(first!.title, 1364, 492, 480, 110, { size: 40, bold: true });
+  c.link("https://www.youtube.com/live/bJTXs9y39Lw", "Watch EP001", 1344, 122, 520, 496);
+  c.link("https://youtube.com/live/S9jv0GSSDUo", "Watch EP010", 56, 122, 1100, 490);
+};
 
-function combSlide(d: Draw, s: DeckSlide) {
-  if (s.id === "comb-profiles") {
-    roles.forEach((role, i) => {
-      const x = 60 + (i % 4) * 455,
-        y = 295 + Math.floor(i / 4) * 300;
-      text(d, role, x, y, 431, 56, 32, "foreground", true);
-      drawComb(d, CAREER_PROFILES[role], { x, y: y + 75, w: 405, h: 189 });
-    });
-    text(
-      d,
-      "Depth: 0 Not yet to 5 Own.\nBar thickness: domain knowledge.",
-      1425,
-      650,
-      405,
-      175,
-      30,
+/** The two weeks as a calendar, with the finished app and the reference links below. */
+const challengeStart: Draw = (c, s) => {
+  const quote = s.entries[0]!;
+  const weeks: [string, string, Ink, [string, string, number][]][] = [
+    [
+      "Week 1",
+      "Study",
+      "primary",
+      [
+        ["C#", "braces", 1],
+        ["EF Core", "database", 1],
+        ["API", "webhook", 1],
+        ["React", "app-window", 1],
+        ["Copilot", "bot", 1],
+        ["Connect the pieces", "route", 2],
+      ],
+    ],
+    [
+      "Week 2",
+      "Build",
       "teal",
-      true,
-    );
-    text(d, profileNote, 60, 885, 1750, 56, 28, "muted");
-    return;
-  }
-  const builder = s.id === "comb-builder";
-  text(
-    d,
-    builder
-      ? "Junior full-stack (solid) vs technical lead (dashed)"
-      : "Broad engineering knowledge · depth 0–5 · senior backend example",
-    60,
-    274,
-    1740,
-    55,
-    34,
-    "foreground",
-    true,
-  );
-  text(d, "AI literacy and agentic engineering", 60, 345, 750, 48, 30, "violet", true);
-  text(
-    d,
-    "Business understanding and engineering ownership · bar thickness",
-    815,
-    345,
-    1040,
-    48,
-    30,
-    "teal",
-    true,
-  );
-  drawComb(d, CAREER_PROFILES[builder ? "Junior full-stack" : "Senior backend"], {
-    x: 65,
-    y: 410,
-    w: 1790,
-    h: 324,
-    ...(builder ? { target: CAREER_PROFILES["Technical lead"] } : {}),
-  });
-  if (builder)
-    text(d, `Focus first: ${s.entries[1]!.body}`, 60, 797, 1790, 80, 32, "foreground", true);
-  else
-    categoryKeys
-      .slice(0, 5)
-      .forEach((k, i) => text(d, categories[k], 60 + i * 360, 795, 335, 85, 32, inks[i], true));
-  text(d, profileNote, 60, 885, 1750, 56, 28, "muted");
-}
-
-function timeline(d: Draw, s: DeckSlide) {
-  const events = EP010_EVIDENCE.filter((e) => e.onAir);
-  events.forEach((event, i) =>
-    reveal(d, i, () => {
-      const x = 60 + Math.floor(i / 5) * 912,
-        y = 284 + (i % 5) * 142;
-      box(d, x, y + 5, 6, 128, "teal");
-      text(d, event.date, x + 20, y, 125, 34, 27, "teal", true);
-      text(d, event.headline + " ↗", x + 155, y, 710, 34, 27, "foreground", true);
-      text(d, `${event.label} · ${event.fact}`, x + 155, y + 36, 710, 51, 22);
-      text(d, `CodeShift interpretation · ${event.meaning}`, x + 155, y + 88, 710, 44, 21, "teal");
-      link(d, event.source, s.entries[i]!.title, x, y, 867, 136);
-    }),
-  );
-}
-
-function capsule(d: Draw, s: DeckSlide) {
-  ["What we said", "What happened", "CodeShift's recommendation"].forEach((label, i) =>
-    text(d, label, 60 + i * 605, 270, 590, 55, 32, "teal", true),
-  );
-  s.entries.forEach((entry, i) =>
-    reveal(d, i, () => {
-      const y = [341, 487, 737][i]!;
-      const h = i === 1 ? 228 : 129;
-      box(d, 55, y, 1810, h, i === 1 ? "panel2" : "panel");
-      const [said, event, advice] = entry.body.split(" → ");
-      if (i === 1) {
-        box(d, 68, y + 24, 300, 173, "panel");
-        text(d, "P01 + P02", 84, y + 42, 268, 44, 27, "teal", true);
-        text(d, "MERGED", 84, y + 87, 268, 35, 22, "muted", true);
-        text(d, "6 → 5", 84, y + 120, 268, 66, 46, "primary", true);
-        link(d, "/episodes/ep002/slides?slide=packages", "EP002 packages", 68, y + 24, 300, 173);
-      }
-      const x = i === 1 ? 393 : 76;
-      text(d, entry.title, x, y + 6, 645 - x, i === 1 ? 78 : 47, 29, "primary", true);
-      text(d, said!, x, y + (i === 1 ? 84 : 52), 645 - x, h - (i === 1 ? 90 : 58), 29);
-      text(d, event!, 670, y + 5, 560, h - 10, 31);
-      text(d, advice!, 1270, y + 5, 564, h - 10, 32, "teal", true);
-    }),
-  );
-}
-
-function hostPlans(d: Draw, s: DeckSlide) {
-  text(
-    d,
-    "100 h each · .NET backend · 3 years · Copilot daily · 4 h/week",
-    60,
-    265,
-    1600,
-    45,
-    29,
-    "muted",
-  );
-  categoryKeys
-    .slice(0, 5)
-    .forEach((k, i) => text(d, categories[k], 60, 393 + i * 68, 455, 62, 29, inks[i], true));
-  plans.forEach((plan, i) =>
-    reveal(d, i, () => {
-      const x = 535 + i * 670;
-      text(d, `${plan.title} · ${plan.label}`, x, 321, 650, 56, 32, "foreground", true);
-      Object.values(plan.plan).forEach((hours, j) => {
-        const y = 393 + j * 68;
-        box(d, x, y + 8, hours * 4, 7, inks[j]);
-        text(d, `${hours} h`, x, y + 16, 105, 48, 29, inks[j], true);
-        text(d, plan.activities[j]!, x + 112, y + 12, 527, 51, 28);
-      });
-      text(d, plan.proof, x, 737, 638, 84, 29, "foreground", true);
-      reveal(d, 2, () => text(d, plan.shift, x, 825, 630, 75, 28, "teal"));
-    }),
-  );
-  reveal(d, 1, () => {
-    const entry = s.entries[2]!;
-    text(d, entry.title + " ↗", 60, 740, 440, 90, 30, "teal", true);
-    link(d, entry.url!, entry.title, 60, 740, 440, 90);
-  });
-}
-
-function table(d: Draw) {
-  const labels = ["Foundations", "Software", "Agentic", "Design", "AI apps", "Domain", "Project"];
-  labels.forEach((label, i) => text(d, label, 616 + i * 177, 293, 174, 55, 28, inks[i], true));
-  Object.entries(STARTING_100_HOUR_PLANS).forEach(([level, plan], row) => {
-    const y = 365 + row * 86;
-    if (row % 2 === 0) box(d, 55, y, 1800, 83);
-    text(d, level, 70, y, 522, 78, 29, "foreground", true);
-    categoryKeys.forEach((k, i) => {
-      const x = 620 + i * 177;
-      text(d, `${plan[k]} h`, x, y, 165, 60, 30);
-      box(d, x, y + 60, plan[k] * 4, 7, inks[i]);
-    });
-  });
-}
-
-function poll(d: Draw, s: DeckSlide) {
-  const [question, ...clues] = s.subtitle!.split("\n");
-  text(d, question!, 60, 280, 1125, 65, 36, "teal", true);
-  clues.forEach((clue, i) =>
-    text(d, clue, 60, 352 + i * 53, 1125, clues.length === 1 ? 96 : 50, 30),
-  );
-  s.entries.forEach(({ title }, i) => {
-    const y = (clues.length === 1 ? 466 : 530) + i * 77;
-    box(d, 60, y, 1125, 66);
-    text(d, title, 88, y, 1080, 65, 32, "foreground", true);
-  });
-  if (s.takeaway) text(d, s.takeaway, 60, 850, 1120, 54, 26, "muted");
-  const url = `${site}/vote/ep010/${s.pollId}`;
-  text(d, `Vote: ${url}`, 60, 918, 1120, 48, 26, "teal", true);
-  link(d, url, "Vote", 60, 918, 1120, 48);
-}
-
-function body(d: Draw, s: DeckSlide) {
-  if (s.id === "timeline-2026") return timeline(d, s);
-  if (s.id === "time-capsule") return capsule(d, s);
-  if (s.id === "host-plans") return hostPlans(d, s);
-  if (s.id === "next-100-hours") return table(d);
-  if (s.id === "career-decisions") {
-    decisions.forEach(({ title, options }, i) => {
-      const x = 60 + i * 608;
-      text(d, title, x, 279, 575, 100, 35, inks[i], true);
-      options.forEach(([choice, gain, cost], j) => {
-        const y = 390 + j * 169;
-        text(d, choice, x, y, 565, 68, 30, "foreground", true);
-        text(d, `+ ${gain}\n− ${cost}`, x, y + 68, 575, 96, 28, "muted");
-      });
-    });
-    return;
-  }
-  if (s.id === "value-chain" || s.id === "defend-solution") {
-    const defend = s.id === "defend-solution";
-    if (defend) text(d, s.subtitle!, 60, 270, 1750, 81, 33, "teal", true);
-    s.entries.forEach((entry, i) =>
-      reveal(d, defend ? i + 1 : i, () => {
-        const y = (defend ? 366 : 277) + i * 86;
-        const ink = inks[i]!;
-        if (i)
-          d.line(
-            [
-              [0.61, (y - 16) / 144],
-              [0.61, (y + 15) / 144],
-            ],
-            { color: ink },
+      [
+        ["Requirements", "clipboard-list", 1],
+        ["Build with a coding agent", "hammer", 4],
+        ["Test and share", "rocket", 2],
+      ],
+    ],
+  ];
+  weeks.forEach(([label, goal, ink, parts], row) => {
+    const y = 226 + row * 184;
+    c.box(56, y, 270, 168, { fill: ink });
+    c.text(label, 84, y + 22, 220, 58, { size: 44, bold: true, color: "background" });
+    c.text(goal, 84, y + 84, 220, 56, { size: 36, color: "background" });
+    let day = 0;
+    for (const [name, icon, days] of parts) {
+      const x = 342 + day * 219.4;
+      const w = days * 219.4 - 14;
+      const first = row * 7 + day + 1;
+      c.arrive(
+        { dx: -40, dy: 0 },
+        () => {
+          c.box(x, y, w, 168, { fill: ink, alpha: 0.15 });
+          c.text(
+            days > 1 ? `Days ${first}–${first + days - 1}` : `Day ${first}`,
+            x + 18,
+            y + 14,
+            w - 90,
+            40,
+            {
+              size: 26,
+              mono: true,
+              color: ink,
+            },
           );
-        box(d, 60, y + 15, 56, 51, ink);
-        text(d, String(i + 1), 78, y + 14, 35, 49, 30, "background", true);
-        text(d, entry.title, 145, y, 446, 78, 34, ink, true);
-        text(d, entry.body, 612, y, 1240, 78, 32);
-      }),
-    );
-    return;
-  }
-  if (s.id === "agent-stack" || s.id === "nine-episodes") {
-    s.entries.forEach(({ title, body, url }, i) => {
-      const x = 60 + (i % 3) * 612,
-        y = 285 + Math.floor(i / 3) * 202;
-      box(d, x, y + 14, 7, 151, inks[i % 3]);
-      text(d, `${i + 1} / ${title}${url ? " ↗" : ""}`, x + 31, y, 530, 58, 35, inks[i % 3], true);
-      text(d, body, x + 31, y + 64, 520, 110, 31);
-      if (i % 3 < 2)
-        d.line([
-          [(x + 527) / 144, (y + 30) / 144],
-          [(x + 594) / 144, (y + 30) / 144],
-        ]);
-      if (url) link(d, url, title, x, y, 540, 160);
+          c.icon(icon, x + w - 62, y + 16, 42, ink);
+          c.text(name, x + 18, y + 72, w - 30, 80, { size: days > 1 ? 36 : 27, bold: true });
+        },
+        (first - 1) * 0.07,
+      );
+      day += days;
+    }
+  });
+  c.glow(300, 750, 200, "teal");
+  c.workshop(84, 606, 0.72, "saved");
+  c.text(quote.title, 470, 604, 1394, 62, { size: 46, bold: true });
+  c.text(quote.body, 470, 668, 1394, 48, { size: 29, color: "muted" });
+  EP010_CHALLENGE_START.forEach(({ label, url }, i) => {
+    const x = 470 + (i % 2) * 704;
+    const y = 738 + Math.floor(i / 2) * 88;
+    c.box(x, y, 690, 74, { fill: "panel2", r: 18 });
+    c.icon(["github", "file-text", "network", "code"][i]!, x + 22, y + 18, 38, "teal");
+    c.text(`${label} >`, x + 76, y, 606, 74, { size: 27, bold: true });
+    c.link(url, label, x, y, 690, 74);
+  });
+};
+
+/** WorxForge videos as topic and creator rows, then the other links as chips. */
+const study = (c: Scene, links: ChallengeLink[], x: number, y: number, w: number) => {
+  const { videos, others } = splitLinks(links);
+  // One video gets a large card. Several share the same height.
+  const k = videos.length === 1 && w < 400 ? 1.4 : 1;
+  const pad = k > 1 ? 14 : 4;
+  for (const { ref, name, creator, url } of videos) {
+    c.box(x, y, w, 58 * k, { fill: "teal", alpha: 0.16, r: 14 });
+    c.text(name, x + pad, y + 2 * k, w - pad, 30 * k, { size: 22 * k, bold: true, nowrap: true });
+    c.icon("youtube", x + pad, y + 31 * k, 24 * k, "teal");
+    c.text(`${ref} · ${creator}`, x + pad + 4 + 28 * k, y + 29 * k, w - pad - 8 - 28 * k, 27 * k, {
+      size: k > 1 ? 26 : 22,
+      color: "teal",
+      nowrap: true,
     });
-    return;
+    c.link(url, `${name}, ${creator}`, x, y, w, 58 * k);
+    y += 58 * k + 6 * k;
   }
-  const stepSlides = ["hired-to-do", "software-factory", "guess-answers"];
-  const rows = s.entries.length <= 3;
-  const cols = s.entries.length === 4 ? 2 : 3;
-  if (s.subtitle) text(d, s.subtitle, 60, 268, 1740, 53, 30, "muted");
-  s.entries.forEach(({ title, body, url }, i) =>
-    reveal(d, s.id === "guess-answers" ? i + 1 : stepSlides.includes(s.id) ? i : 0, () => {
-      const start = s.subtitle ? 345 : 285;
-      const h = (885 - start) / (rows ? s.entries.length : Math.ceil(s.entries.length / cols));
-      const y = start + (rows ? i : Math.floor(i / cols)) * h;
-      const w = 1810 / cols,
-        x = 60 + (i % cols) * w;
-      const color = inks[i % 5];
-      if (rows) {
-        box(d, 60, y, 1780, 2, "border");
-        text(d, title + (url ? " ↗" : ""), 65, y + 5, 665, h - 16, 36, color, true);
-        text(d, body, 770, y + 5, 1060, h - 16, 36);
-        if (url) link(d, url, title, 65, y + 5, 665, h - 16);
-      } else {
-        box(d, x, y, w - 22, h - 22);
-        text(d, title, x + 28, y + 9, w - 74, h * 0.37, 34, color, true);
-        text(d, body, x + 28, y + h * 0.4, w - 74, h * 0.6 - 37, 32);
-      }
+  c.chips(others, x, y, w, k > 1 ? 24 : 22);
+};
+
+/** Five study days as columns, then a weekend that joins them. */
+const week1: Draw = (c) => {
+  const icons = ["braces", "database", "webhook", "app-window", "bot"];
+  EP010_WEEK_1.forEach(({ label, topic, concepts, task, links }, i) => {
+    const ink = STAGES[i]![2];
+    if (!links.length) {
+      c.at(i, () => {
+        c.box(56, 816, 1808, 90, { fill: ink });
+        c.icon("route", 84, 836, 50, "background");
+        c.text(label, 160, 816, 180, 90, { size: 28, mono: true, color: "background" });
+        c.text(topic, 322, 816, 400, 90, { size: 36, bold: true, color: "background" });
+        c.text(task, 742, 816, 1100, 90, { size: 27, color: "background" });
+      });
+      return;
+    }
+    c.at(i, () => {
+      // Day 4 carries four videos, so its column is wider.
+      const w = i === 3 ? 376 : 341;
+      const x = 56 + i * 358 + (i === 4 ? 35 : 0);
+      c.box(x, 226, w, 578, { fill: ink, alpha: 0.13 });
+      c.badge(icons[i]!, x + 50, 272, 34, ink, true);
+      c.text(label, x + 98, 246, 230, 52, { size: 30, mono: true, color: ink });
+      c.text(topic, x + 18, 312, w - 30, 78, { size: 30, bold: true });
+      c.text(concepts!, x + 18, 392, w - 30, 92, { size: 24, color: "muted", top: true });
+      study(c, links, x + 4, 490, w - 8);
+    });
+  });
+};
+
+const week2: Draw = (c) => {
+  c.glow(300, 560, 250, "teal");
+  c.phone(76, 226, 400, 670);
+  c.text("Workshop Finder", 100, 262, 352, 50, { size: 32, bold: true, align: "center" });
+  (
+    [
+      ["Browse", "search", "primary"],
+      ["Save", "bookmark", "teal"],
+      ["Book", "ticket", "amber"],
+      ["Cancel", "undo-2", "rose"],
+    ] as [string, string, Ink][]
+  ).forEach(([label, icon, ink], i) => {
+    c.box(104, 330 + i * 136, 344, 118, { fill: ink, alpha: 0.18 });
+    c.badge(icon, 168, 389 + i * 136, 38, ink, true);
+    c.text(label, 232, 330 + i * 136, 200, 118, { size: 38, bold: true });
+  });
+  const icons = ["clipboard-list", "hammer", "rocket"];
+  // The full task for each step is on the episode page.
+  const goals: [string, string][] = [
+    ["Write the requirements", "User stories and rules, agreed with your coding agent"],
+    ["Build with GitHub Copilot", "Browse and save first. Then book and cancel"],
+    ["Test, document and share", "Run it from a fresh copy. Then push it to GitHub"],
+  ];
+  EP010_WEEK_2.forEach(({ label, links }, i) =>
+    c.at(i, () => {
+      const y = 226 + i * 226;
+      const ink = STAGES[i]![2];
+      c.box(600, y, 1264, 212, { fill: ink, alpha: 0.13 });
+      if (i)
+        c.line(
+          [
+            [566, y - 74],
+            [566, y + 54],
+          ],
+          "border",
+          5,
+          false,
+        );
+      c.disc(566, y + 100, 52, { fill: "background" });
+      c.badge(icons[i]!, 566, y + 100, 46, ink, true);
+      c.text(label, 640, y + 10, 400, 38, { size: 27, mono: true, color: ink });
+      c.text(goals[i]![0], 640, y + 48, 670, 56, { size: 42, bold: true });
+      c.text(goals[i]![1], 640, y + 108, 660, 96, { size: 32, top: true });
+      study(c, links, 1330, y + 16, 520);
     }),
   );
-}
+};
 
-export function ep010PresentationNodes(s: DeckSlide): Primitive[] {
+/** A comment ready to post, and the code that opens the challenge. */
+const share: Draw = (c, s) => {
+  const [challenge, comment] = s.entries.slice(4);
+  c.badge("user", 112, 290, 52, "primary", true);
+  c.box(188, 232, 1016, 490, { fill: "panel", line: "border", r: 28 });
+  c.text("Your comment on EP010", 226, 246, 900, 50, { size: 29, color: "muted" });
+  s.entries.slice(0, 4).forEach(({ title, body }, i) => {
+    const y = 306 + i * 100;
+    c.icon(["github", "sparkles", "wrench", "lightbulb"][i]!, 226, y + 24, 44, "teal");
+    c.text(title, 296, y, 880, 50, { size: 34, bold: true });
+    c.text(body, 296, y + 46, 880, 40, { size: 28, color: "muted" });
+  });
+  c.at(1, () => {
+    c.box(188, 748, 1016, 140, { fill: "amber", r: 28 });
+    c.icon("youtube", 226, 784, 68, "background");
+    c.text(`${comment!.title} >`, 322, 756, 860, 70, { size: 42, bold: true, color: "background" });
+    c.text(comment!.body, 322, 822, 860, 50, { size: 28, color: "background" });
+    c.link(comment!.url, comment!.title, 188, 748, 1016, 140);
+  });
+  c.at(1, () => {
+    c.box(1250, 232, 614, 656, { fill: "teal", alpha: 0.16, line: "teal", r: 28 });
+    const cell = 10;
+    const size = qr.rows.length * cell;
+    const [x, y] = [1557 - size / 2, 262];
+    c.nodes.push({ kind: "rect", x, y, width: size, height: size, ink: "qr-background" });
+    qr.rows.forEach((row, r) => {
+      for (const run of row.matchAll(/1+/g))
+        c.nodes.push({
+          kind: "rect",
+          x: x + run.index * cell,
+          y: y + r * cell,
+          width: run[0].length * cell,
+          height: cell,
+          ink: "qr-foreground",
+        });
+    });
+    c.text(`${challenge!.title} >`, 1276, 692, 562, 66, { size: 42, bold: true, align: "center" });
+    c.text(challenge!.body, 1290, 760, 534, 100, { size: 28, align: "center", color: "muted" });
+    c.link(challenge!.url, challenge!.title, 1250, 232, 614, 656);
+  });
+};
+
+const SCENES: Record<string, Draw> = {
+  ...PLAYBOOK_SCENES,
+  ...FACTORY_SCENES,
+  "worxforge-case": challengeStart,
+  "learning-week": week1,
+  "workshop-finder": week2,
+  "share-project": share,
+};
+
+export function ep010PresentationNodes(s: DeckSlide, index: number, total: number): Primitive[] {
+  const c = frame(s, index, total);
   if (s.id === "cover") {
-    const d = new Draw();
-    text(
-      d,
-      "10th Episode Special — The Evolution of Software Engineering in 2026 & Getting Ready for 2027",
-      60,
-      826,
-      1040,
-      30,
-      22,
-      "muted",
-    );
-    text(d, "Saturday 2 January 2027, 7:00 PM Cairo, 60 minutes.", 60, 856, 1040, 29, 24);
-    text(d, "Hosts: Hany Saad & Ahmed Mamdoh. No guest.", 60, 886, 1040, 29, 24);
-    text(
-      d,
-      "Previous episode: EP009, The Code Is Done. Are We Ready to Go Live?",
-      60,
-      916,
-      1040,
-      29,
-      23,
-      "muted",
-    );
-    return [...s.nodes, ...d.nodes];
+    cover(c, s);
+    return c.nodes;
   }
-  if (s.layout !== "canvas") return s.nodes;
-  const d = new Draw();
-  if (s.pollId) poll(d, s);
-  else if (s.id.startsWith("comb-")) combSlide(d, s);
-  else {
-    body(d, s);
-    const last = Math.max(0, ...d.nodes.map((n) => n.step ?? 0));
-    if (s.takeaway)
-      reveal(d, last, () => text(d, s.takeaway!, 60, 911, 1780, 69, 30, "teal", true));
+  const scene = SCENES[s.id];
+  // A separator is its own title.
+  if (!s.id.startsWith("topic-")) {
+    const size = Math.min(72, Math.floor((72 * 1808) / measureText(s.title, 72, "title")));
+    c.text(s.title, 56, 108, 1808, 100, { size, bold: true });
   }
-  return [...s.nodes, ...d.nodes];
+  // Reference slides keep the shared two-column directory.
+  if (!scene) return [...c.nodes, ...s.nodes.filter((node) => node.y > 250 && node.y < 1000)];
+  scene(c, s);
+  if (s.takeaway) takeaway(c, s.takeaway);
+  return c.nodes;
 }

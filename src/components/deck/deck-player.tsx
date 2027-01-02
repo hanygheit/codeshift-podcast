@@ -12,9 +12,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  Component,
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -37,23 +34,6 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/site";
 
 const READING_VIEW_QUERY = "(max-width: 900px) and (orientation: portrait), (max-height: 500px)";
-const Lab = lazy(() => import("./ep010/lab"));
-
-class LabBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  override render() {
-    return this.state.failed ? (
-      <p role="alert" className="bg-background p-3">
-        Lab unavailable. Use the slide example or reload to retry.
-      </p>
-    ) : (
-      this.props.children
-    );
-  }
-}
 
 function subscribeToReadingView(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -104,11 +84,9 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const [fallback, setFallback] = useState(false);
   const [nativePending, setNativePending] = useState(false);
   const reading = readingOverride ?? readingViewport;
-  const interactive = useMemo(
-    () => slides.some((s) => s.labId || s.nodes.some((n) => n.step)),
-    [slides],
-  );
+  const interactive = useMemo(() => slides.some((s) => s.nodes.some((n) => n.step)), [slides]);
   const [live, setLive] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; label: string } | null>(null);
   const [liveStorageNotice, setLiveStorageNotice] = useState("");
   const [position, setPosition] = useState({ index, step: 0 });
   const sessionKey = `codeshift:live:${ep.id}`;
@@ -132,13 +110,6 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   const presenting = interactive && live && !reading;
   const last = presenting && slide ? Math.max(0, ...slide.nodes.map((n) => n.step ?? 0)) : 0;
   const step = position.index === index ? Math.min(position.step, last) : 0;
-  const lab = slide?.labId && (
-    <LabBoundary key={slide.id}>
-      <Suspense fallback={<span role="status">Loading lab…</span>}>
-        <Lab id={slide.labId} reading={reading} />
-      </Suspense>
-    </LabBoundary>
-  );
   const restoreFullscreenThemeFocus = useCallback(() => {
     if (fullscreenTheme.current?.contains(document.activeElement))
       fullscreenButton.current?.focus();
@@ -173,6 +144,10 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       const target = e.target;
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "Escape") {
+        if (zoom) {
+          setZoom(null);
+          return;
+        }
         if (contents) setContents(false);
         else {
           restoreFullscreenThemeFocus();
@@ -183,7 +158,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
       if (
         target instanceof Element &&
         target.closest(
-          'input,textarea,select,button,a,[data-lab],[role="button"],[contenteditable]:not([contenteditable="false"])',
+          'input,textarea,select,button,a,[role="button"],[contenteditable]:not([contenteditable="false"])',
         )
       )
         return;
@@ -207,7 +182,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [go, advance, total, contents, restoreFullscreenThemeFocus]);
+  }, [go, advance, total, contents, zoom, restoreFullscreenThemeFocus]);
   useEffect(() => {
     const changed = () => {
       const active = document.fullscreenElement === root.current;
@@ -238,6 +213,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
   }, [ep.id, presenting, advance, slide, step, last]);
   useEffect(() => {
     if (stage.current) stage.current.scrollTop = 0;
+    setZoom(null);
   }, [slide?.id]);
   useEffect(() => {
     if (contents) {
@@ -352,7 +328,11 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             variant={live ? "secondary" : "ghost"}
             aria-pressed={live}
             aria-label="Live mode"
-            onClick={toggleLive}
+            onClick={(event) => {
+              toggleLive();
+              // After a mouse click, hand the arrow keys back to the slides.
+              if (event.detail > 0) event.currentTarget.blur();
+            }}
           >
             Live{live && last > 0 ? ` ${step + 1}/${last + 1}` : ""}
           </Button>
@@ -435,10 +415,7 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         ref={stage}
         className="presentation-stage relative flex min-h-0 flex-1 items-center justify-center"
         onTouchStart={(e) => {
-          if (
-            e.target instanceof Element &&
-            e.target.closest("a,button,input,select,textarea,[data-lab]")
-          ) {
+          if (e.target instanceof Element && e.target.closest("a,button,input,select,textarea")) {
             touch.current = null;
             return;
           }
@@ -458,12 +435,19 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         <div
           className="presentation-canvas"
           onClick={(event) => {
-            if (!slide.labId && !interactive) return;
+            if (!interactive) return;
             const anchor = event.target instanceof Element && event.target.closest("a");
             if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             const href = anchor.getAttribute("href");
             if (!href) return;
+            // After a mouse click, hand the arrow keys back to the slides.
+            if (event.detail > 0) anchor.blur();
             const url = new URL(href, window.location.href);
+            if (/^\/ep010\/[^/]+\.(webp|jpg|png)$/.test(url.pathname)) {
+              event.preventDefault();
+              setZoom({ src: url.pathname, label: anchor.getAttribute("aria-label") ?? "Picture" });
+              return;
+            }
             if (url.pathname !== `/episodes/${ep.slug}/slides`) return;
             const destination = slides.findIndex((s) => s.id === url.searchParams.get("slide"));
             if (destination < 0) return;
@@ -473,13 +457,15 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
         >
           <Scaled>
             <SlideFrame
+              // Decks with builds restart their arrivals on every slide.
+              key={interactive ? slide.id : "slide"}
+              animate={interactive}
               ep={ep}
               slide={slide}
               index={index}
               total={total}
               step={presenting ? step : Infinity}
             />
-            {!reading && (!presenting || step === last) && lab}
             {!reading && slide.pollId ? (
               <EpisodeLivePollPanel
                 key={slide.id}
@@ -528,7 +514,6 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
               <p className="mt-2 leading-relaxed text-muted-foreground">{slide.topics}</p>
             </div>
           )}
-          {reading && lab}
           {!slide.pollId && (
             <div className="mt-6 divide-y">
               {slide.entries.map((e, n) => (
@@ -633,6 +618,30 @@ export function DeckPlayer({ ep, slideId }: { ep: Episode; slideId?: string | un
             </>
           )}
         </article>
+        {zoom && (
+          <div
+            role="dialog"
+            aria-label={zoom.label}
+            className="absolute inset-0 z-20 flex flex-col bg-background"
+          >
+            <div className="flex justify-end gap-2 p-2">
+              <Button asChild size="sm" variant="outline">
+                <a href={zoom.src} download>
+                  Download original
+                </a>
+              </Button>
+              <Button size="sm" autoFocus onClick={() => setZoom(null)}>
+                Close
+              </Button>
+            </div>
+            <img
+              src={zoom.src}
+              alt={zoom.label}
+              className="min-h-0 w-full flex-1 cursor-zoom-out object-contain"
+              onClick={() => setZoom(null)}
+            />
+          </div>
+        )}
       </main>
       <Dialog.Root open={contents} onOpenChange={setContents}>
         <Dialog.Portal container={root.current}>
